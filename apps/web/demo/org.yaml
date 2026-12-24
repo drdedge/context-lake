@@ -1,0 +1,70 @@
+# The invented firm behind the shareable demo (apps/web/demo). Every name is made up.
+firm:
+  id: firm
+  name: Tidewell Credit Partners
+  stewards: [owen.hartley@tidewell.example]
+
+units:
+  - {id: bu-investing, kind: bu, parent: firm, name: Investing, stewards: [owen.hartley@tidewell.example]}
+  - {id: bu-operations, kind: bu, parent: firm, name: Operations and Reporting, stewards: [owen.hartley@tidewell.example]}
+  - id: team-client-reporting
+    kind: team
+    parent: bu-operations
+    name: Client Reporting
+    stewards: [owen.hartley@tidewell.example]
+    members: [priya.anand@tidewell.example, owen.hartley@tidewell.example, lena.moritz@tidewell.example]
+  - {id: team-fund-operations, kind: team, parent: bu-operations, name: Fund Operations, stewards: [owen.hartley@tidewell.example]}
+  - {id: team-investor-relations, kind: team, parent: bu-operations, name: Investor Relations, stewards: [owen.hartley@tidewell.example]}
+  - {id: team-credit-research, kind: team, parent: bu-investing, name: Credit Research, stewards: [owen.hartley@tidewell.example]}
+  - {id: team-portfolio, kind: team, parent: bu-investing, name: Portfolio Management, stewards: [owen.hartley@tidewell.example]}
+
+identities:
+  - {email: priya.anand@tidewell.example, display_name: Priya Anand, wall_side: public_side}
+  - {email: owen.hartley@tidewell.example, display_name: Owen Hartley, wall_side: public_side}
+  - {email: lena.moritz@tidewell.example, display_name: Lena Moritz, wall_side: public_side}
+
+hierarchies:
+  topics:
+    label: Topics
+    description: What a page is about
+    nodes:
+      - id: investing
+        label: Investing
+        children:
+          - {id: underwriting, label: Underwriting, synonyms: [Credit approval]}
+          - {id: covenants, label: Covenants, synonyms: [Loan terms, Compliance certificates]}
+          - {id: portfolio-monitoring, label: Portfolio monitoring, synonyms: [Watchlist]}
+      - id: reporting
+        label: Reporting
+        children:
+          - {id: performance, label: Performance and attribution, synonyms: [Returns, IRR]}
+          - {id: aum-and-nav, label: AUM and NAV, synonyms: [Assets under management, Net asset value]}
+          - {id: investor-letters, label: Investor letters, synonyms: [LP letters, Quarterly letter]}
+      - id: operations
+        label: Operations
+        children:
+          - {id: cash-movements, label: Cash movements, synonyms: [Capital calls, Distributions, Wires]}
+          - {id: pricing, label: Pricing, synonyms: [Marks, Valuation]}
+      - id: clients
+        label: Clients
+        children:
+          - {id: due-diligence, label: Due diligence questions, synonyms: [DDQ, RFP]}
+          - {id: fees-and-terms, label: Fees and terms, synonyms: [Side letters]}
+  business-cycle:
+    label: When it happens
+    description: The point in the year a page matters
+    nodes:
+      - {id: every-day, label: Every day}
+      - {id: month-end, label: Month end}
+      - {id: quarter-end, label: Quarter end}
+      - {id: on-request, label: On request, synonyms: [Ad hoc]}
+  regions:
+    label: Regions
+    description: Where the borrower or investor is
+    nodes:
+      - id: europe
+        label: Europe
+        children:
+          - {id: united-kingdom, label: United Kingdom, synonyms: [UK]}
+          - {id: nordics, label: Nordics}
+      - {id: north-america, label: North America, synonyms: [US, Canada]}

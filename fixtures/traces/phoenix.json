@@ -1,0 +1,590 @@
+{
+ "data": [
+  {
+   "id": "cb843185d418",
+   "name": "weekly-note",
+   "context": {
+    "trace_id": "f3bc653428114e5a71e9ddf0ecb7db53",
+    "span_id": "ca6cb4bea7c5b95f"
+   },
+   "span_kind": "AGENT",
+   "parent_id": null,
+   "start_time": "2026-12-14T09:00:00+00:00",
+   "end_time": "2026-12-14T09:00:01+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "session.id": "c1",
+    "user.id": "riley.hart@meridian.example",
+    "agent.name": "weekly-note"
+   },
+   "events": []
+  },
+  {
+   "id": "bbaa233a1b03",
+   "name": "mcp__ecl__search",
+   "context": {
+    "trace_id": "f3bc653428114e5a71e9ddf0ecb7db53",
+    "span_id": "f4baf901d1b9fcc1"
+   },
+   "span_kind": "TOOL",
+   "parent_id": "ca6cb4bea7c5b95f",
+   "start_time": "2026-12-14T09:00:02+00:00",
+   "end_time": "2026-12-14T09:00:03+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "tool.name": "mcp__ecl__search",
+    "input.value": "{\"query\": \"covenant cure period\"}",
+    "output.value": "{\"query\": \"covenant cure period\", \"match\": \"words\", \"results\": [], \"more\": false}"
+   },
+   "events": []
+  },
+  {
+   "id": "625c9988b246",
+   "name": "mcp__ecl__read",
+   "context": {
+    "trace_id": "f3bc653428114e5a71e9ddf0ecb7db53",
+    "span_id": "ebbfb53547b778a1"
+   },
+   "span_kind": "TOOL",
+   "parent_id": "ca6cb4bea7c5b95f",
+   "start_time": "2026-12-14T09:00:03+00:00",
+   "end_time": "2026-12-14T09:00:04+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "tool.name": "mcp__ecl__read",
+    "input.value": "{\"id\": \"issuer:harbourline@3f9c21ab#L4\"}",
+    "output.value": "# Harbourline\n\n_issuer · Public side view_\n\nCovenant reports are on the shared drive."
+   },
+   "events": []
+  },
+  {
+   "id": "0b3c92d88bc1",
+   "name": "get_fund_nav",
+   "context": {
+    "trace_id": "f3bc653428114e5a71e9ddf0ecb7db53",
+    "span_id": "74dda5282c81de22"
+   },
+   "span_kind": "TOOL",
+   "parent_id": "ca6cb4bea7c5b95f",
+   "start_time": "2026-12-14T09:00:04+00:00",
+   "end_time": "2026-12-14T09:00:05+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "tool.name": "get_fund_nav",
+    "input.value": "{\"fund\": \"Meridian Credit Fund I\", \"as_of\": \"latest\"}",
+    "output.value": "{\"fund\": \"Meridian Credit Fund I\", \"nav\": 512400000.5, \"currency\": \"EUR\"}"
+   },
+   "events": []
+  },
+  {
+   "id": "30674ef14cb9",
+   "name": "load_covenants",
+   "context": {
+    "trace_id": "f3bc653428114e5a71e9ddf0ecb7db53",
+    "span_id": "f1727214f4ef703f"
+   },
+   "span_kind": "TOOL",
+   "parent_id": "ca6cb4bea7c5b95f",
+   "start_time": "2026-12-14T09:00:05+00:00",
+   "end_time": "2026-12-14T09:00:06+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "tool.name": "load_covenants",
+    "input.value": "{\"issuer\": \"Harbourline\"}",
+    "output.value": "{\"tests\": [\"leverage\", \"interest cover\"], \"status\": \"pass\"}"
+   },
+   "events": []
+  },
+  {
+   "id": "0da89bd0701a",
+   "name": "draft_memo",
+   "context": {
+    "trace_id": "f3bc653428114e5a71e9ddf0ecb7db53",
+    "span_id": "f37415afb05362d3"
+   },
+   "span_kind": "TOOL",
+   "parent_id": "ca6cb4bea7c5b95f",
+   "start_time": "2026-12-14T09:00:06+00:00",
+   "end_time": "2026-12-14T09:00:07+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "tool.name": "draft_memo",
+    "input.value": "{\"template\": \"weekly\"}",
+    "output.value": "Draft saved."
+   },
+   "events": []
+  },
+  {
+   "id": "53f8895bc474",
+   "name": "chat",
+   "context": {
+    "trace_id": "f3bc653428114e5a71e9ddf0ecb7db53",
+    "span_id": "9654e687c6cea91f"
+   },
+   "span_kind": "LLM",
+   "parent_id": "ca6cb4bea7c5b95f",
+   "start_time": "2026-12-14T09:00:40+00:00",
+   "end_time": "2026-12-14T09:00:41+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "metadata": "{\"ecl\": {\"wall_side\": \"public_side\"}}",
+    "llm.input_messages.0.message.role": "user",
+    "llm.input_messages.0.message.content": "Prepare the weekly Harbourline note.",
+    "llm.input_messages.1.message.role": "assistant",
+    "llm.input_messages.1.message.content": "Done. I took the covenant report from the shared drive.",
+    "llm.input_messages.2.message.role": "user",
+    "llm.input_messages.2.message.content": "That's out of date. Covenant reports are now in the Risk library, not the shared drive. Ask riley.hart@meridian.example, the NAV was €512.4m."
+   },
+   "events": []
+  },
+  {
+   "id": "b1fa0ec6b5ea",
+   "name": "weekly-note",
+   "context": {
+    "trace_id": "11c6d550baa687073461e725791903b4",
+    "span_id": "4099c0d16a5c3c73"
+   },
+   "span_kind": "AGENT",
+   "parent_id": null,
+   "start_time": "2026-12-15T09:00:00+00:00",
+   "end_time": "2026-12-15T09:00:01+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "session.id": "c2",
+    "user.id": "jo.lind@meridian.example",
+    "agent.name": "weekly-note"
+   },
+   "events": []
+  },
+  {
+   "id": "45259e524cd5",
+   "name": "mcp__ecl__search",
+   "context": {
+    "trace_id": "11c6d550baa687073461e725791903b4",
+    "span_id": "a9f6815747c1b2f9"
+   },
+   "span_kind": "TOOL",
+   "parent_id": "4099c0d16a5c3c73",
+   "start_time": "2026-12-15T09:00:02+00:00",
+   "end_time": "2026-12-15T09:00:03+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "tool.name": "mcp__ecl__search",
+    "input.value": "{\"query\": \"the covenant cure periods\"}",
+    "output.value": "{\"query\": \"the covenant cure periods\", \"match\": \"words\", \"results\": [], \"more\": false}"
+   },
+   "events": []
+  },
+  {
+   "id": "0ac155f03aec",
+   "name": "get_fund_nav",
+   "context": {
+    "trace_id": "11c6d550baa687073461e725791903b4",
+    "span_id": "44bac339ae3a5d63"
+   },
+   "span_kind": "TOOL",
+   "parent_id": "4099c0d16a5c3c73",
+   "start_time": "2026-12-15T09:00:03+00:00",
+   "end_time": "2026-12-15T09:00:04+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "tool.name": "get_fund_nav",
+    "input.value": "{\"fund\": \"Meridian Credit Fund I\", \"as_of\": \"latest\"}",
+    "output.value": "{\"fund\": \"Meridian Credit Fund I\", \"nav\": 514100000.25, \"currency\": \"EUR\"}"
+   },
+   "events": []
+  },
+  {
+   "id": "06938cd42793",
+   "name": "load_covenants",
+   "context": {
+    "trace_id": "11c6d550baa687073461e725791903b4",
+    "span_id": "0b5000b1e9479ad1"
+   },
+   "span_kind": "TOOL",
+   "parent_id": "4099c0d16a5c3c73",
+   "start_time": "2026-12-15T09:00:04+00:00",
+   "end_time": "2026-12-15T09:00:05+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "tool.name": "load_covenants",
+    "input.value": "{\"issuer\": \"Harbourline\"}",
+    "output.value": "{\"tests\": [\"leverage\", \"interest cover\"], \"status\": \"pass\"}"
+   },
+   "events": []
+  },
+  {
+   "id": "9a58c393e989",
+   "name": "draft_memo",
+   "context": {
+    "trace_id": "11c6d550baa687073461e725791903b4",
+    "span_id": "601c218b06bd8acf"
+   },
+   "span_kind": "TOOL",
+   "parent_id": "4099c0d16a5c3c73",
+   "start_time": "2026-12-15T09:00:05+00:00",
+   "end_time": "2026-12-15T09:00:06+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "tool.name": "draft_memo",
+    "input.value": "{\"template\": \"weekly\"}",
+    "output.value": "Draft saved."
+   },
+   "events": []
+  },
+  {
+   "id": "766a6b0dcc03",
+   "name": "chat",
+   "context": {
+    "trace_id": "11c6d550baa687073461e725791903b4",
+    "span_id": "a903dd73c6c86e8c"
+   },
+   "span_kind": "LLM",
+   "parent_id": "4099c0d16a5c3c73",
+   "start_time": "2026-12-15T09:00:40+00:00",
+   "end_time": "2026-12-15T09:00:41+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "metadata": "{\"ecl\": {\"wall_side\": \"public_side\"}}",
+    "llm.input_messages.0.message.role": "user",
+    "llm.input_messages.0.message.content": "Weekly note for Harbourline please.",
+    "llm.input_messages.1.message.role": "assistant",
+    "llm.input_messages.1.message.content": "The note is ready."
+   },
+   "events": []
+  },
+  {
+   "id": "c5d3aa884de1",
+   "name": "weekly-note",
+   "context": {
+    "trace_id": "f0c1f452d53423b6f8ce8474ee0f66e5",
+    "span_id": "b8dc11337a1a3e19"
+   },
+   "span_kind": "AGENT",
+   "parent_id": null,
+   "start_time": "2026-12-16T09:00:00+00:00",
+   "end_time": "2026-12-16T09:00:01+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "session.id": "c3",
+    "user.id": "riley.hart@meridian.example",
+    "agent.name": "weekly-note"
+   },
+   "events": []
+  },
+  {
+   "id": "c038012ff6dd",
+   "name": "get_fund_nav",
+   "context": {
+    "trace_id": "f0c1f452d53423b6f8ce8474ee0f66e5",
+    "span_id": "f9249f91302b9214"
+   },
+   "span_kind": "TOOL",
+   "parent_id": "b8dc11337a1a3e19",
+   "start_time": "2026-12-16T09:00:02+00:00",
+   "end_time": "2026-12-16T09:00:03+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "tool.name": "get_fund_nav",
+    "input.value": "{\"fund\": \"Meridian Credit Fund I\", \"as_of\": \"latest\"}",
+    "output.value": "{\"fund\": \"Meridian Credit Fund I\", \"nav\": 509900000.75, \"currency\": \"EUR\"}"
+   },
+   "events": []
+  },
+  {
+   "id": "6e892b2e303e",
+   "name": "load_covenants",
+   "context": {
+    "trace_id": "f0c1f452d53423b6f8ce8474ee0f66e5",
+    "span_id": "1c1e6b3284ca5938"
+   },
+   "span_kind": "TOOL",
+   "parent_id": "b8dc11337a1a3e19",
+   "start_time": "2026-12-16T09:00:03+00:00",
+   "end_time": "2026-12-16T09:00:04+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "tool.name": "load_covenants",
+    "input.value": "{\"issuer\": \"Harbourline\"}",
+    "output.value": "{\"tests\": [\"leverage\", \"interest cover\"], \"status\": \"pass\"}"
+   },
+   "events": []
+  },
+  {
+   "id": "192069d80384",
+   "name": "draft_memo",
+   "context": {
+    "trace_id": "f0c1f452d53423b6f8ce8474ee0f66e5",
+    "span_id": "2ba8130322ae7d78"
+   },
+   "span_kind": "TOOL",
+   "parent_id": "b8dc11337a1a3e19",
+   "start_time": "2026-12-16T09:00:04+00:00",
+   "end_time": "2026-12-16T09:00:05+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "tool.name": "draft_memo",
+    "input.value": "{\"template\": \"weekly\"}",
+    "output.value": "Draft saved."
+   },
+   "events": []
+  },
+  {
+   "id": "7bd88cbe60ef",
+   "name": "chat",
+   "context": {
+    "trace_id": "f0c1f452d53423b6f8ce8474ee0f66e5",
+    "span_id": "bc4c06c5f258915c"
+   },
+   "span_kind": "LLM",
+   "parent_id": "b8dc11337a1a3e19",
+   "start_time": "2026-12-16T09:00:40+00:00",
+   "end_time": "2026-12-16T09:00:41+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "metadata": "{\"ecl\": {\"wall_side\": \"public_side\"}}",
+    "llm.input_messages.0.message.role": "user",
+    "llm.input_messages.0.message.content": "Harbourline weekly note.",
+    "llm.input_messages.1.message.role": "assistant",
+    "llm.input_messages.1.message.content": "The note is ready."
+   },
+   "events": []
+  },
+  {
+   "id": "99067370edf0",
+   "name": "weekly-note",
+   "context": {
+    "trace_id": "d8067fc1c36d1ee93b48a4a4b7892652",
+    "span_id": "830cbdffc38513e4"
+   },
+   "span_kind": "AGENT",
+   "parent_id": null,
+   "start_time": "2026-12-17T09:00:00+00:00",
+   "end_time": "2026-12-17T09:00:01+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "session.id": "c4",
+    "user.id": "sam.okoro@meridian.example",
+    "agent.name": "weekly-note"
+   },
+   "events": []
+  },
+  {
+   "id": "f3bb04636764",
+   "name": "mcp__ecl__search",
+   "context": {
+    "trace_id": "d8067fc1c36d1ee93b48a4a4b7892652",
+    "span_id": "83ab50d90842e76c"
+   },
+   "span_kind": "TOOL",
+   "parent_id": "830cbdffc38513e4",
+   "start_time": "2026-12-17T09:00:02+00:00",
+   "end_time": "2026-12-17T09:00:03+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "tool.name": "mcp__ecl__search",
+    "input.value": "{\"query\": \"covenant cure period\"}",
+    "output.value": "{\"query\": \"covenant cure period\", \"match\": \"words\", \"results\": [], \"more\": false}"
+   },
+   "events": []
+  },
+  {
+   "id": "98e4e1c5cb2f",
+   "name": "chat",
+   "context": {
+    "trace_id": "d8067fc1c36d1ee93b48a4a4b7892652",
+    "span_id": "5bea9f86558d0641"
+   },
+   "span_kind": "LLM",
+   "parent_id": "830cbdffc38513e4",
+   "start_time": "2026-12-17T09:00:40+00:00",
+   "end_time": "2026-12-17T09:00:41+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "metadata": "{\"ecl\": {\"wall_side\": \"private_side\"}}",
+    "llm.input_messages.0.message.role": "user",
+    "llm.input_messages.0.message.content": "CANARY-PRIVATE-7781 what does the lake say about Alpenrose?",
+    "llm.input_messages.1.message.role": "assistant",
+    "llm.input_messages.1.message.content": "CANARY-PRIVATE-7781 nothing."
+   },
+   "events": []
+  },
+  {
+   "id": "8c3a417d9d5c",
+   "name": "weekly-note",
+   "context": {
+    "trace_id": "f61e73bd56b302b57a1c89a477b0fa27",
+    "span_id": "d78f43c8898f7657"
+   },
+   "span_kind": "AGENT",
+   "parent_id": null,
+   "start_time": "2026-12-18T09:00:00+00:00",
+   "end_time": "2026-12-18T09:00:01+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "session.id": "c5",
+    "user.id": "riley.hart@meridian.example",
+    "agent.name": "weekly-note"
+   },
+   "events": []
+  },
+  {
+   "id": "648953005ffc",
+   "name": "chat",
+   "context": {
+    "trace_id": "f61e73bd56b302b57a1c89a477b0fa27",
+    "span_id": "eae86cbea4dbba7f"
+   },
+   "span_kind": "LLM",
+   "parent_id": "d78f43c8898f7657",
+   "start_time": "2026-12-18T09:00:40+00:00",
+   "end_time": "2026-12-18T09:00:41+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "metadata": "{\"ecl\": {\"wall_side\": \"public_side\"}}",
+    "llm.input_messages.0.message.role": "user",
+    "llm.input_messages.0.message.content": "Summarise the Alpenrose note.",
+    "llm.input_messages.1.message.role": "assistant",
+    "llm.input_messages.1.message.content": "Here it is.",
+    "llm.input_messages.2.message.role": "user",
+    "llm.input_messages.2.message.content": "No, that's wrong. CANARY-MNPI-7782 it is an unannounced acquisition."
+   },
+   "events": []
+  },
+  {
+   "id": "3eff7e958e98",
+   "name": "weekly-note",
+   "context": {
+    "trace_id": "911586cf5c6f140a2ff68197d3e0bb8a",
+    "span_id": "5f9ac5db6f245e5a"
+   },
+   "span_kind": "AGENT",
+   "parent_id": null,
+   "start_time": "2026-12-19T09:00:00+00:00",
+   "end_time": "2026-12-19T09:00:01+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "session.id": "c6",
+    "user.id": "riley.hart@meridian.example",
+    "agent.name": "weekly-note"
+   },
+   "events": []
+  },
+  {
+   "id": "328b148522ad",
+   "name": "chat",
+   "context": {
+    "trace_id": "911586cf5c6f140a2ff68197d3e0bb8a",
+    "span_id": "e66cdc04c6679a75"
+   },
+   "span_kind": "LLM",
+   "parent_id": "5f9ac5db6f245e5a",
+   "start_time": "2026-12-19T09:00:40+00:00",
+   "end_time": "2026-12-19T09:00:41+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "metadata": "{\"ecl\": {\"wall_side\": \"public_side\"}}",
+    "llm.input_messages.0.message.role": "user",
+    "llm.input_messages.0.message.content": "Who covers Alpenrose?",
+    "llm.input_messages.1.message.role": "assistant",
+    "llm.input_messages.1.message.content": "The credit desk.",
+    "llm.input_messages.2.message.role": "user",
+    "llm.input_messages.2.message.content": "No, wrong. CANARY-HR-7783 has resigned."
+   },
+   "events": []
+  },
+  {
+   "id": "2108b71fc212",
+   "name": "weekly-note",
+   "context": {
+    "trace_id": "4f52ecfbb4cfb97044baf779d84021e0",
+    "span_id": "5ad630fe48840daa"
+   },
+   "span_kind": "AGENT",
+   "parent_id": null,
+   "start_time": "2026-12-20T09:00:00+00:00",
+   "end_time": "2026-12-20T09:00:01+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "session.id": "c7",
+    "user.id": "riley.hart@meridian.example",
+    "agent.name": "weekly-note"
+   },
+   "events": []
+  },
+  {
+   "id": "caa77759bd54",
+   "name": "chat",
+   "context": {
+    "trace_id": "4f52ecfbb4cfb97044baf779d84021e0",
+    "span_id": "70de1e2a0c0b9c4a"
+   },
+   "span_kind": "LLM",
+   "parent_id": "5ad630fe48840daa",
+   "start_time": "2026-12-20T09:00:40+00:00",
+   "end_time": "2026-12-20T09:00:41+00:00",
+   "status_code": "OK",
+   "status_message": "",
+   "attributes": {
+    "llm.input_messages.0.message.role": "user",
+    "llm.input_messages.0.message.content": "CANARY-UNMARKED-7784 Where is the fee schedule?",
+    "llm.input_messages.1.message.role": "assistant",
+    "llm.input_messages.1.message.content": "On the wiki.",
+    "llm.input_messages.2.message.role": "user",
+    "llm.input_messages.2.message.content": "No, that is wrong."
+   },
+   "events": []
+  }
+ ],
+ "annotations": [
+  {
+   "id": "ac1",
+   "name": "correctness",
+   "annotator_kind": "HUMAN",
+   "span_id": "ca6cb4bea7c5b95f",
+   "result": {
+    "label": "incorrect",
+    "score": 0,
+    "explanation": "Wrong place for the covenant report."
+   }
+  },
+  {
+   "id": "ac4",
+   "name": "correctness",
+   "annotator_kind": "HUMAN",
+   "span_id": "830cbdffc38513e4",
+   "result": {
+    "label": "incorrect",
+    "score": 0,
+    "explanation": "CANARY-PRIVATE-7781"
+   }
+  }
+ ],
+ "next_cursor": null
+}

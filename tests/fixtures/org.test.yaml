@@ -1,0 +1,15 @@
+firm:
+  id: firm
+  name: Meridian Test Firm
+  stewards: [sam.rivera@meridian.example]
+units:
+  - {id: bu-a, kind: bu, parent: firm, name: Business A, stewards: [bea.stone@meridian.example]}
+  - {id: bu-b, kind: bu, parent: firm, name: Business B}
+  - {id: team-a1, kind: team, parent: bu-a, name: Team A1, label: fund, stewards: [tess.ward@meridian.example], members: [tess.ward@meridian.example, uma.king@meridian.example]}
+  - {id: team-b1, kind: team, parent: bu-b, name: Team B1, members: [uma.king@meridian.example, vic.hall@meridian.example]}
+identities:
+  - {email: sam.rivera@meridian.example, wall_side: public_side, groups: [compliance-oversight]}
+  - {email: bea.stone@meridian.example}
+  - {email: tess.ward@meridian.example, aliases: [tward@corp.meridian.example]}
+  - {email: uma.king@meridian.example, wall_side: private_side}
+  - {email: vic.hall@meridian.example}

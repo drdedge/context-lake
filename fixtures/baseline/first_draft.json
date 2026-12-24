@@ -1,0 +1,26 @@
+{
+  "terms": {"Ledgerline": "system", "Fund Operations": "team", "Investor Relations": "team", "CLO Analytics": "team", "Investor report template": "document"},
+  "profile": {
+    "systems": ["Ledgerline"],
+    "works_with": [{"team": "Fund Operations", "about": "month-end files"}, {"team": "Investor Relations", "about": "the investor report"}]
+  },
+  "sops": [
+    {
+      "name": "Monthly investor report",
+      "summary": "Turns the month-end loan files into the report investors receive.",
+      "frequency": "monthly",
+      "inputs": [{"what": "month-end loan files", "source": "Month-end loan tapes", "from_team": "Fund Operations"}],
+      "outputs": [{"what": "investor report", "to_team": "Investor Relations"}],
+      "basis": "Three reports in the last 90 days, and confirmed by you"
+    },
+    {
+      "name": "Weekly test summary",
+      "summary": "Shows whether each deal still passes its coverage tests.",
+      "frequency": "weekly",
+      "basis": "Six messages in the last 90 days, and confirmed by you"
+    }
+  ],
+  "data_sources": [{"name": "Month-end loan tapes", "summary": "Every loan in each deal at month end.", "refresh": "monthly, working day 3"}],
+  "systems": [],
+  "answered": {}
+}

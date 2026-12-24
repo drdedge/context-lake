@@ -1,0 +1,83 @@
+# Synthetic organisation for the Playwright oracle (scripts/verify.py sets ECL_ORG_CONFIG to this file).
+# Built on the mock fixture principals (fixtures/principals.json); every name is invented.
+firm:
+  id: firm
+  name: Meridian Credit & Multi-Strategy Partners
+  stewards: [david.chen@meridian.local]
+
+units:
+  - id: bu-credit
+    kind: bu
+    parent: firm
+    name: Credit
+    stewards: [marcus.vance@meridian.local]
+  - id: bu-private-markets
+    kind: bu
+    parent: firm
+    name: Private Markets
+    stewards: [devon.brooks@meridian.local]
+  - id: team-credit-research
+    kind: team
+    parent: bu-credit
+    name: Credit Research
+    stewards: [rachel.kim@meridian.local]
+    members: [rachel.kim@meridian.local, elena.rostova@meridian.local, claire.bennett@meridian.local]
+  - id: team-portfolio
+    kind: team
+    parent: bu-credit
+    name: Credit Portfolio
+    stewards: [marcus.vance@meridian.local]
+    members: [marcus.vance@meridian.local]
+  - id: team-deals
+    kind: team
+    parent: bu-private-markets
+    name: Deal Team
+    stewards: [devon.brooks@meridian.local]
+    members: [devon.brooks@meridian.local]
+
+# The first hierarchy takes over the demo topics of the same id. The two made by people stay under them.
+hierarchies:
+  topics:
+    label: Topics
+    nodes:
+      - id: financial
+        label: Financial
+        synonyms: [Financial Context, Quantitative & Economics]
+        children:
+          - {id: performance-returns, label: Performance & Returns, synonyms: [GIPS, IRR, Attribution, Composite Returns]}
+          - {id: nav-valuation, label: NAV & Valuation, synonyms: [Official NAV, Marks, Restatements]}
+          - {id: cashflows-liquidity, label: Cashflows & Liquidity, synonyms: [Wires, Capital Calls, Distributions, Admin Codes]}
+          - id: leverage-covenants
+            label: Leverage & Covenants
+            synonyms: [Capital Structure, Credit Docs, Direct Lending]
+            children:
+              - {id: lme-restructuring, label: Liability Management & Restructuring (LME), synonyms: [Drop-Down LME, Uptiering, Creditor-on-Creditor]}
+          - {id: fees-terms, label: Fees & Terms, description: "What investors pay, and the terms they agreed.", synonyms: [Management Fee, Carry, MFN, Hurdle]}
+      - id: non-financial
+        label: Non-Financial
+        synonyms: [Qualitative, Governance & Operations]
+        children:
+          - {id: legal-side-letters, label: Legal & Side Letters, synonyms: [Side Letters, ISDA, NDA, Custodian Agreements]}
+          - {id: esg-sustainability, label: ESG & Sustainability, synonyms: [SFDR, Exclusions, Climate Risk]}
+          - {id: governance-controls, label: Governance & Controls, synonyms: [MNPI Walls, Stewardship, Audit Controls]}
+          - {id: operational-admin, label: Operational & Admin, synonyms: [Funds, Crosswalks, Data Access, Skills]}
+          - {id: client-commercial, label: Client & Commercial, synonyms: [Investor Relations, LPs, Commitments, Opportunities]}
+          - {id: investment-thesis, label: Investment Thesis, synonyms: [Credit Research, Watchlist, Pipeline, Passed Deals]}
+  regions:
+    label: Regions
+    description: Where the borrower or business is.
+    nodes:
+      - id: europe
+        label: Europe
+        synonyms: [EMEA]
+        children:
+          - {id: united-kingdom, label: United Kingdom, synonyms: [UK, Britain]}
+      - {id: north-america, label: North America, synonyms: [US, Canada]}
+
+identities:
+  - {email: david.chen@meridian.local, display_name: David Chen, wall_side: above_the_wall, groups: [compliance-oversight]}
+  - {email: marcus.vance@meridian.local, display_name: Marcus Vance, wall_side: public_side}
+  - {email: rachel.kim@meridian.local, display_name: Rachel Kim, wall_side: public_side}
+  - {email: elena.rostova@meridian.local, display_name: Elena Rostova, wall_side: public_side}
+  - {email: claire.bennett@meridian.local, display_name: Claire Bennett, wall_side: public_side}
+  - {email: devon.brooks@meridian.local, display_name: Devon Brooks, wall_side: private_side}

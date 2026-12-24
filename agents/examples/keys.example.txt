@@ -1,0 +1,5 @@
+# The Agents screen gives you these lines. Keep the file out of Git and readable only by the runner.
+# agent             unit                key                    jobs (only for an agent you named yourself)
+page-keeper         team-clo-analytics  ecla_REPLACE_ME
+proposal-checker    team-clo-analytics  ecla_REPLACE_ME
+night-shift         team-abs-research   ecla_REPLACE_ME        pages,gaps

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "ecl": {
+      "type": "http",
+      "url": "${ECL_URL}/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${ECL_TOKEN}"
+      }
+    }
+  }
+}

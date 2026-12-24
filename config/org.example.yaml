@@ -1,0 +1,164 @@
+# Synthetic example organisation. Deployments supply their own file via ECL_ORG_CONFIG.
+firm:
+  id: firm
+  name: Meridian Capital
+  stewards: [sam.rivera@meridian.example]
+
+units:
+  - id: bu-private-credit
+    kind: bu
+    parent: firm
+    name: Private Credit
+    stewards: [alex.morgan@meridian.example]
+  - id: bu-structured-credit
+    kind: bu
+    parent: firm
+    name: Structured Credit
+    stewards: [jordan.lee@meridian.example]
+  - id: team-direct-lending
+    kind: team
+    parent: bu-private-credit
+    name: Direct Lending
+    label: fund
+    stewards: [alex.morgan@meridian.example]
+    members: [alex.morgan@meridian.example, casey.nguyen@meridian.example]
+  - id: team-clo-analytics
+    kind: team
+    parent: bu-structured-credit
+    name: CLO Analytics
+    stewards: [jordan.lee@meridian.example]
+    members: [jordan.lee@meridian.example, casey.nguyen@meridian.example, riley.patel@meridian.example]
+  - id: team-abs-research
+    kind: team
+    parent: bu-structured-credit
+    name: ABS Research
+    label: desk
+    stewards: [taylor.brooks@meridian.example]
+    members: [taylor.brooks@meridian.example]
+
+identities:
+  - email: sam.rivera@meridian.example
+    display_name: Sam Rivera
+    # Compliance clears changes that cross the barrier, so they must be able to read both sides
+    wall_side: above_the_wall
+    groups: [compliance-oversight]
+  - email: alex.morgan@meridian.example
+    display_name: Alex Morgan
+    aliases: [amorgan@corp.meridian.example]
+    wall_side: private_side
+  - email: jordan.lee@meridian.example
+    display_name: Jordan Lee
+    wall_side: public_side
+  - email: casey.nguyen@meridian.example
+    display_name: Casey Nguyen
+    wall_side: public_side
+  - email: riley.patel@meridian.example
+    display_name: Riley Patel
+    wall_side: public_side
+  - email: taylor.brooks@meridian.example
+    display_name: Taylor Brooks
+    wall_side: public_side
+
+# Hosted agents that keep the wiki in order (docs/guides/hosted-agents.md). They only report, propose and leave notes:
+# a person decides everything. Listing one here lets a steward of each unit make a key for it; nothing runs until then.
+#   units: where it may work, or all. wall_side: public_side unless you say private_side (never above the wall).
+#   may: report (findings), fix (propose better words), review (notes on waiting changes).
+#   open_limit: how much it may leave waiting for a unit's stewards at once.
+agents:
+  - id: page-keeper
+    name: Page keeper
+    units: all
+    may: [report]
+  - id: consistency-checker
+    name: Consistency checker
+    units: all
+    may: [report, fix]
+  - id: gap-finder
+    name: Gap finder
+    units: all
+    may: [report]
+  - id: proposal-checker
+    name: Proposal checker
+    units: all
+    may: [review]
+
+# What people's assistants may not do (docs/guides/tools-for-assistants.md). The lake refuses it, whatever the assistant's own
+# settings say. People can still do it in the web app. Name a group, which also covers tools added in later versions:
+#   notes: saving or deleting personal notes.   changes: proposing, flagging and deciding.
+# or a single tool, such as decide or sync_memories. Restart the lake after a change.
+assistants:
+  switched_off: []
+
+# The firm's own ways to browse the wiki (docs/guides/hierarchies.md). Each node is a topic that pages can be
+# filed under. Its id never changes; rename or move it freely.
+# WARNING: everyone in the firm can read these names, on both sides of the information barrier. A topic named after a
+# private-side deal would tell the public side that the deal exists. Use general names, such as Restructuring.
+# Check a change before deploying it: python -m context_api.hierarchies check config/org.example.yaml
+# A hierarchy can also be the firm's glossary, like `terms` below: description is what a term means, synonyms are its
+# other names. Assistants see both when someone uses a term in a question.
+hierarchies:
+  topics:
+    label: Topics
+    description: What a page is about
+    nodes:
+      - id: financial
+        label: Financial
+        synonyms: [Financial context, Quantitative and economics]
+        children:
+          - {id: performance-returns, label: Performance & Returns, synonyms: [GIPS, IRR, Attribution, Composite returns], related: [nav-valuation]}
+          - {id: nav-valuation, label: NAV & Valuation, synonyms: [Official NAV, Marks, Restatements]}
+          - {id: cashflows-liquidity, label: Cashflows & Liquidity, synonyms: [Wires, Capital calls, Distributions, Admin codes]}
+          - id: leverage-covenants
+            label: Leverage & Covenants
+            synonyms: [Capital structure, Credit documents]
+            children:
+              - {id: lme-restructuring, label: Liability Management & Restructuring, synonyms: [LME, Drop-down, Uptiering]}
+          - {id: fees-terms, label: Fees & Terms, synonyms: [Management fee, Carry, MFN, Hurdle]}
+      - id: non-financial
+        label: Non-Financial
+        synonyms: [Qualitative, Governance and operations]
+        children:
+          - {id: legal-side-letters, label: Legal & Side Letters, synonyms: [ISDA, NDA, Custodian agreements]}
+          - {id: esg-sustainability, label: ESG & Sustainability, synonyms: [SFDR, Exclusions, Climate risk]}
+          - {id: governance-controls, label: Governance & Controls, synonyms: [Stewardship, Audit controls]}
+          - {id: operational-admin, label: Operations & Administration}
+          - {id: client-commercial, label: Clients & Commercial}
+          - {id: investment-thesis, label: Investment Thesis}
+  processes:
+    label: Processes
+    description: The work a page supports
+    nodes:
+      - id: investing
+        label: Investing
+        children:
+          - {id: deal-screening, label: Deal screening}
+          - {id: underwriting, label: Underwriting, synonyms: [Credit approval]}
+          - {id: portfolio-monitoring, label: Portfolio monitoring}
+      - id: reporting
+        label: Reporting
+        children:
+          - {id: investor-reporting, label: Investor reporting, synonyms: [LP reporting, Quarterly letters]}
+          - {id: valuation-cycle, label: Valuation cycle, synonyms: [Month-end marks]}
+  systems:
+    label: Systems
+    description: Where the data comes from
+    nodes:
+      - {id: portfolio-system, label: Portfolio system, synonyms: [OMS, PMS]}
+      - {id: fund-administrator, label: Fund administrator, synonyms: [Admin feed]}
+      - {id: client-relationship-system, label: Client relationship system, synonyms: [CRM]}
+  terms:
+    label: Terms
+    description: Words we use in our own way
+    nodes:
+      - {id: soft-close, label: Soft close, description: "The first cut of month-end numbers, before the administrator signs off", synonyms: [Flash numbers], related: [valuation-cycle]}
+      - {id: dry-powder, label: Dry powder, description: Money investors have promised that we have not called yet, synonyms: [Uncalled commitments], related: [cashflows-liquidity]}
+      - {id: the-tape, label: The tape, description: "The loan balances data, with drawn and undrawn amounts by borrower", synonyms: [Loan tape]}
+  regions:
+    label: Regions
+    nodes:
+      - id: europe
+        label: Europe
+        children:
+          - {id: united-kingdom, label: United Kingdom, synonyms: [UK]}
+          - {id: euro-area, label: Euro area}
+      - {id: north-america, label: North America, synonyms: [US, Canada]}

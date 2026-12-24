@@ -1,0 +1,12 @@
+{
+  "name": "context-lake",
+  "description": "Plugins for the Enterprise Context Lake. Read by Claude Code and by Codex.",
+  "owner": { "name": "Enterprise Context Lake" },
+  "plugins": [
+    {
+      "name": "ecl",
+      "source": "./plugin",
+      "description": "Layered firm context, private notes and curation from the Enterprise Context Lake."
+    }
+  ]
+}

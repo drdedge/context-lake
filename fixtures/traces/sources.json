@@ -1,0 +1,24 @@
+{
+ "sources": [
+  {
+   "name": "credit-agents-otel",
+   "format": "otlp",
+   "file": "otlp.jsonl"
+  },
+  {
+   "name": "credit-agents-langsmith",
+   "format": "langsmith",
+   "file": "langsmith.json"
+  },
+  {
+   "name": "credit-agents-phoenix",
+   "format": "phoenix",
+   "file": "phoenix.json"
+  },
+  {
+   "name": "credit-agents-tempo",
+   "format": "tempo",
+   "file": "tempo.json"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+/* The app fills the space under the demo bar instead of the whole window. */
+.demo-app > div {
+  width: 100%;
+  height: 100%;
+}
+/* Parts that need a real server: access tokens, viewers, earlier dates and the page served beside the app. */
+[data-testid="persona-popover"] > div:has([data-testid="tokens-trigger"], #as-of-date),
+[data-testid="explainer-link"] {
+  display: none;
+}
+/* Filters that look at the facts on each page are the server's work, and the recording holds only whole graphs. */
+[data-testid="graph-filter-popover"] fieldset {
+  display: none;
+}
+/* Nobody has used the demo's wiki yet, so its counts would all be zero, and its firm hosts no agents. */
+[data-testid="nav-usage"],
+[data-testid="nav-agents"] {
+  display: none;
+}

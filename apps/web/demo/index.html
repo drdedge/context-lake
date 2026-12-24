@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Context Lake demo</title>
+    <meta name="claude:search" content="A clickable demo of the Context Lake, a wiki that people and their AI assistants share at work, filled with an invented credit firm. Browse and search pages, see where each figure lives and which procedures use it, approve what an assistant proposes, and decide as the steward. Looks like Confluence or another company wiki. Nothing is saved." />
+    <script>
+      (function () {
+        var root = document.documentElement, t;
+        try { t = localStorage.getItem("ecl.theme"); } catch (e) {}
+        if (t !== "light" && t !== "dark") {
+          t = root.getAttribute("data-theme") || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          try { localStorage.setItem("ecl.theme", t); } catch (e) {}
+        }
+        root.setAttribute("data-theme", t);
+      })();
+    </script>
+  </head>
+  <body class="bg-obsidian-canvas text-ink-primary antialiased selection:bg-diag-upstream/30">
+    <div id="root"><p style="font: 16px/1.5 system-ui, sans-serif; padding: 24px">Opening the demo wiki…</p></div>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

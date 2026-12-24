@@ -1,0 +1,26 @@
+{
+  "about": "What Riley says to each question. A path and value change the draft; null means there is nothing to add. Any question not listed also gets nothing to add.",
+  "probe:own-words": ["profile.responsibilities", ["Report on the firm's CLO deals to investors", "Warn the desk early when a coverage test is close to failing"]],
+  "probe:last-week": ["sops.1.exceptions", ["If a test is close to its limit, call the desk before sending the summary"]],
+  "profile:role": ["profile.role", "CLO analyst"],
+  "sop:monthly-investor-report:trigger": ["sops.0.trigger", "Fund Operations says the tapes are ready. Due by working day 6."],
+  "sop:weekly-test-summary:trigger": ["sops.1.trigger", "Every Monday, before the 10:00 desk meeting"],
+  "sop:weekly-test-summary:inputs": ["sops.1.inputs", [{"what": "current coverage tests", "source": "Coverage tests"}]],
+  "sop:monthly-investor-report:steps": ["sops.0.steps", [
+    {"do": "Load the tape and count the rows", "system": "Ledgerline", "check": "Row count matches the note from Fund Operations"},
+    {"do": "Fill in the Investor report template"},
+    {"do": "Compare each total with last month", "check": "Stop if a total moved by more than 2% without a known reason"}
+  ]],
+  "sop:weekly-test-summary:steps": ["sops.1.steps", [{"do": "Run the coverage tests", "system": "Ledgerline", "check": "Every deal has a result"}, {"do": "Write one line for each deal that is close to its limit"}]],
+  "sop:weekly-test-summary:outputs": ["sops.1.outputs", [{"what": "summary by deal", "to_team": "CLO Analytics"}]],
+  "sop:monthly-investor-report:exceptions": ["sops.0.exceptions", ["If a price is late, send a draft marked as a draft"]],
+  "sop:monthly-investor-report:approver": ["sops.0.approver", "head of the desk"],
+  "sop:weekly-test-summary:approver": ["sops.1.approver", "don't know"],
+  "source:month-end-loan-tapes:location": ["data_sources.0.location", "The tapes folder on the shared drive"],
+  "source:month-end-loan-tapes:system": ["data_sources.0.location", "The tapes folder on the shared drive"],
+  "source:month-end-loan-tapes:owner": ["data_sources.0.owner", "Fund Operations"],
+  "system:ledgerline": ["systems", [{"name": "Ledgerline", "summary": "Loan records and coverage tests", "owner": "don't know"}]],
+  "input:coverage-tests": ["data_sources.1", {"name": "Coverage tests", "summary": "Whether each deal passes its tests today.", "system": "Ledgerline", "owner": "CLO Analytics", "refresh": "daily", "how_to_get": "Open the saved coverage view"}],
+  "team:valuations": ["profile.requests", [{"ask": "Confirm a late price before the report goes out", "from_team": "Valuations", "frequency": "monthly"}]],
+  "terms": {"Valuations": "team", "2%": "limit"}
+}

@@ -1,0 +1,15 @@
+.git
+.venv
+**/node_modules
+**/__pycache__
+.pytest_cache
+.ruff_cache
+.mypy_cache
+data/
+runtime/
+tests/e2e/node_modules
+docs/screenshots
+*.pdf
+*.sqlite3
+.env
+**/agent-keys*.txt

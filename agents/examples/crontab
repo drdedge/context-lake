@@ -1,0 +1,4 @@
+# Each line is one run. A run that finds nothing to do ends at once. Starting one twice files nothing twice.
+# /etc/ecl-agents.env holds ECL_URL, ECL_AGENT_KEYS and ECL_AGENT_MODEL.
+0 6 * * 1-5   ecl-agents  set -a; . /etc/ecl-agents.env; ecl-agents run pages consistency gaps
+*/30 7-19 * * 1-5  ecl-agents  set -a; . /etc/ecl-agents.env; ecl-agents run proposals

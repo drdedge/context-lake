@@ -1,0 +1,6 @@
+# Only the package is needed to build. Keys are given to the running container, never to the image.
+*
+!pyproject.toml
+!README.md
+!ecl_agents
+**/__pycache__

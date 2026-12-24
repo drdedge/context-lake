@@ -1,0 +1,92 @@
+# A second synthetic organisation, shaped nothing like an investment firm: a manufacturer with plants.
+# It shows how much of the wiki follows this one file. Every name is invented.
+firm:
+  id: firm
+  name: Harbourline Pumps
+  stewards: [ines.okafor@harbourline.example]
+
+units:
+  - {id: bu-operations, kind: bu, parent: firm, name: Operations, stewards: [tomas.lindqvist@harbourline.example]}
+  - {id: bu-commercial, kind: bu, parent: firm, name: Commercial, stewards: [mei.castellan@harbourline.example]}
+  - id: team-northgate-plant
+    kind: team
+    parent: bu-operations
+    name: Northgate Plant
+    stewards: [tomas.lindqvist@harbourline.example]
+    members: [tomas.lindqvist@harbourline.example, priya.adeyemi@harbourline.example, owen.falk@harbourline.example]
+  - id: team-field-service
+    kind: team
+    parent: bu-commercial
+    name: Field Service
+    stewards: [mei.castellan@harbourline.example]
+    members: [mei.castellan@harbourline.example, owen.falk@harbourline.example]
+
+identities:
+  - {email: ines.okafor@harbourline.example, display_name: Ines Okafor, wall_side: above_the_wall, groups: [compliance-oversight]}
+  - {email: tomas.lindqvist@harbourline.example, display_name: Tomas Lindqvist}
+  - {email: mei.castellan@harbourline.example, display_name: Mei Castellan}
+  - {email: priya.adeyemi@harbourline.example, display_name: Priya Adeyemi}
+  - {email: owen.falk@harbourline.example, display_name: Owen Falk}
+
+# WARNING: everyone in the firm can read these names, on both sides of the information barrier. A topic named after a
+# private-side deal would tell the public side that the deal exists. Use general names, such as Restructuring.
+hierarchies:
+  products:
+    label: Products
+    description: What we make
+    nodes:
+      - id: pumps
+        label: Pumps
+        children:
+          - id: centrifugal-pumps
+            label: Centrifugal pumps
+            synonyms: [Impeller pumps]
+            children:
+              - {id: tideline-series, label: Tideline series, former_ids: [tl-200]}
+          - {id: dosing-pumps, label: Dosing pumps, synonyms: [Metering pumps]}
+      - {id: spare-parts, label: Spare parts, synonyms: [Seals, Bearings]}
+      - {id: hand-pumps, label: Hand pumps, status: retired, replaced_by: dosing-pumps}
+  processes:
+    label: Processes
+    description: How we work
+    nodes:
+      - id: make
+        label: Make
+        children:
+          - {id: line-changeover, label: Line changeover, synonyms: [Tool change]}
+          - {id: quality-inspection, label: Quality inspection, synonyms: [QA, Final test]}
+      - id: serve
+        label: Serve
+        children:
+          - {id: site-visits, label: Site visits, synonyms: [Call-outs]}
+          - {id: warranty-claims, label: Warranty claims}
+  sites:
+    label: Sites
+    nodes:
+      - {id: northgate, label: Northgate plant}
+      - {id: eastmoor, label: Eastmoor warehouse}
+  systems:
+    label: Systems
+    nodes:
+      - {id: planning-system, label: Planning system, synonyms: [ERP, MRP]}
+      - {id: service-desk, label: Service desk, synonyms: [Ticketing]}
+
+# Kinds of page people can make: drop the investment ones, add the firm's own.
+page_kinds:
+  hide:
+    - strategy
+    - fund_family
+    - reporting_group
+    - legal_vehicle
+    - share_class
+    - ultimate_parent
+    - pe_sponsor
+    - issuer
+    - consultant
+    - commitment
+    - opportunity
+    - instrument
+  add:
+    - {id: product-line, label: Product line, under: product, description: A range we make and support}
+    - {id: site, label: Site, under: place, description: A plant or warehouse}
+    - {id: machine, label: Machine, under: system, description: Equipment on a production line}

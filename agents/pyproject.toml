@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ecl-agents"
+version = "0.1.0"
+description = "Hosted agents that keep an Enterprise Context Lake in order. They report and propose; a person decides."
+readme = "README.md"
+license = "PolyForm-Noncommercial-1.0.0"
+requires-python = ">=3.11"
+dependencies = []  # the standard library is enough; a model is optional
+
+[project.optional-dependencies]
+claude = ["anthropic>=2.25,<3"]
+
+[project.scripts]
+ecl-agents = "ecl_agents.__main__:main"
+
+[tool.setuptools]
+packages = ["ecl_agents"]
+
+[tool.setuptools.package-data]
+ecl_agents = ["instructions/*.md"]

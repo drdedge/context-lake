@@ -1,0 +1,19 @@
+{
+  "name": "ecl-assistant-plugin",
+  "version": "1.3.1",
+  "description": "Enterprise Context Lake for Pi and OpenCode: layered firm context, private notes and curation.",
+  "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "type": "module",
+  "main": "./clients/opencode.js",
+  "exports": {
+    ".": "./clients/opencode.js",
+    "./server": "./clients/opencode.js"
+  },
+  "files": ["clients", "skills"],
+  "keywords": ["pi-package"],
+  "pi": {
+    "extensions": ["./clients/pi.js"],
+    "skills": ["./skills"]
+  }
+}

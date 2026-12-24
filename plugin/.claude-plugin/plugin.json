@@ -1,0 +1,8 @@
+{
+  "name": "ecl",
+  "displayName": "Enterprise Context Lake",
+  "description": "Layered firm context, private notes and curation from the Enterprise Context Lake.",
+  "version": "1.3.1",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "author": { "name": "Enterprise Context Lake" }
+}

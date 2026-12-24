@@ -1,0 +1,59 @@
+# An invented firm that shares nothing with the example organisation. scripts/check_new_firm.py uses it.
+firm:
+  id: firm
+  name: Northgate Infrastructure
+  stewards: [ines.okafor@northgate.example]
+
+units:
+  - id: div-energy
+    kind: bu
+    parent: firm
+    name: Energy
+    stewards: [tomas.lind@northgate.example]
+  - id: grid-assets
+    kind: team
+    parent: div-energy
+    name: Grid Assets
+    stewards: [tomas.lind@northgate.example]
+    members: [tomas.lind@northgate.example, mei.tanaka@northgate.example]
+  - id: water-assets
+    kind: team
+    parent: div-energy
+    name: Water Assets
+    stewards: [omar.reyes@northgate.example]
+    members: [omar.reyes@northgate.example]
+
+identities:
+  - email: ines.okafor@northgate.example
+    display_name: Ines Okafor
+    wall_side: above_the_wall
+    groups: [compliance-oversight]
+  - email: tomas.lind@northgate.example
+    display_name: Tomas Lind
+    wall_side: public_side
+  - email: mei.tanaka@northgate.example
+    display_name: Mei Tanaka
+    wall_side: public_side
+  - email: omar.reyes@northgate.example
+    display_name: Omar Reyes
+    wall_side: public_side
+
+hierarchies:
+  assets:
+    label: Asset types
+    nodes:
+      - id: electricity
+        label: Electricity
+        children:
+          - {id: substations, label: Substations, synonyms: [switchyards]}
+          - {id: overhead-lines, label: Overhead lines}
+      - id: water
+        label: Water
+        children:
+          - {id: treatment-works, label: Treatment works}
+  life-stages:
+    label: Life stages
+    nodes:
+      - {id: construction, label: Construction}
+      - {id: operation, label: Operation}
+      - {id: decommissioning, label: Decommissioning}

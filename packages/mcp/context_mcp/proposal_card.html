@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changes to approve</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    font: 14px/1.5 var(--font-sans, system-ui, sans-serif);
+    color: var(--color-text-primary, light-dark(#16202e, #e8edf4));
+    background: var(--color-background-primary, light-dark(#fff, #161b22));
+  }
+  h1 { margin: 0; font-size: 16px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
+  .quiet { color: var(--color-text-secondary, light-dark(#4b5870, #a5b1c2)); }
+  #lead { margin: 2px 0 12px; font-size: 13px; }
+  ul { list-style: none; margin: 0 0 12px; padding: 0; border-block: 1px solid var(--color-border-primary, light-dark(#d9dfe8, #313a47)); }
+  li { padding: 10px 0; }
+  li + li { border-top: 1px solid var(--color-border-primary, light-dark(#d9dfe8, #313a47)); }
+  .head { display: flex; gap: 8px; align-items: baseline; }
+  .name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+  .state { margin-left: auto; font-size: 12px; white-space: nowrap; }
+  .text { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .small { margin: 2px 0 0; font-size: 12px; }
+  button {
+    font: inherit; font-weight: 600; padding: 8px 14px; border: 0; border-radius: 6px; cursor: pointer;
+    color: #fff; background: #1d4ed8;
+  }
+  button:hover { background: #1e40af; }
+  button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  #link { margin: 10px 0 0; font-size: 12px; overflow-wrap: anywhere; user-select: all; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Changes to approve</h1>
+  <p id="lead" class="quiet" role="status">Loading…</p>
+  <ul id="items" hidden></ul>
+  <button id="open" type="button" hidden>Review and approve</button>
+  <p id="link" class="quiet" hidden></p>
+</main>
+<script>
+"use strict";
+// A small MCP Apps view (specification 2026-01-26) without a library. It shows and links; it cannot approve.
+const $ = (id) => document.getElementById(id);
+const KINDS = { note: "Note", fact: "Fact", rule: "Rule", page: "Page", correct: "Correction", retire: "Removal", gap: "Gap", sop: "Procedure" };
+const STATES = {
+  saved: "Saved", waiting_for_steward: "Waiting for a steward", turned_down_by_steward: "Turned down by a steward",
+  saving: "Being saved", declined: "Left out", failed: "Could not be saved", refused: "Not accepted", replaced: "Replaced", expired: "Expired", withdrawn: "Withdrawn",
+};
+const CLOSED = {
+  withdrawn: "Your assistant took this back. Nothing was saved.", replaced: "A newer request replaced this one.", expired: "This ran out before you decided. Nothing more was saved.",
+};
+const words = (s) => String(s || "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+
+let nextId = 1, host = {}, proposalId = null, url = null, timer = null, polls = 0, told = false, finished = false;
+const asked = new Map();
+const post = (msg) => window.parent.postMessage({ jsonrpc: "2.0", ...msg }, "*");
+const notify = (method, params = {}) => post({ method, params });
+const request = (method, params = {}) => new Promise((resolve, reject) => {
+  const id = nextId++;
+  asked.set(id, { resolve, reject });
+  post({ id, method, params });
+});
+
+window.addEventListener("message", (event) => {
+  if (event.source !== window.parent) return;
+  const m = event.data;
+  if (!m || m.jsonrpc !== "2.0") return;
+  if (m.method === undefined) {
+    const waiting = asked.get(m.id);
+    asked.delete(m.id);
+    if (waiting) m.error ? waiting.reject(new Error(m.error.message)) : waiting.resolve(m.result);
+    return;
+  }
+  if (m.id !== undefined) {
+    if (m.method === "ui/resource-teardown") clearTimeout(timer);
+    if (m.method === "ping" || m.method === "ui/resource-teardown") post({ id: m.id, result: {} });
+    else post({ id: m.id, error: { code: -32601, message: "Not supported" } });
+    return;
+  }
+  if (m.method === "ui/notifications/tool-input") preview(m.params.arguments || {});
+  if (m.method === "ui/notifications/tool-result") filed(m.params);
+  if (m.method === "ui/notifications/host-context-changed") theme(m.params);
+});
+
+function theme(context) {
+  if (!context) return;
+  if (context.theme) document.documentElement.style.colorScheme = context.theme;
+  for (const [name, value] of Object.entries((context.styles && context.styles.variables) || {}))
+    if (name.startsWith("--") && value) document.documentElement.style.setProperty(name, value);
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text; // never as HTML: the words come from an assistant
+  return node;
+}
+
+function draw(items, waiting) {
+  $("items").replaceChildren(...items.map((item) => {
+    const row = el("li");
+    const head = el("div", "head");
+    head.append(el("span", "quiet", KINDS[item.kind] || words(item.kind)));
+    const text = item.text || (item.fields && item.fields.summary);
+    const name = item.title || (waiting && !item.before && text) || item.label || ""; // a one-line fact is its own name
+    head.append(el("span", "name", name));
+    if (!waiting) head.append(el("span", "state quiet", STATES[item.status] || words(item.status)));
+    row.append(head);
+    if (waiting && item.before) row.append(el("p", "text quiet", "Now: " + item.before));
+    if (text && text !== name) row.append(el("p", "text", (waiting && item.before ? "New: " : "") + text));
+    if (waiting && item.readers) row.append(el("p", "small quiet", (item.personal ? "Only you can read it. " : "Read by " + item.readers + ". ") + (item.next_step || "")));
+    for (const why of item.reasons || []) row.append(el("p", "small quiet", why));
+    return row;
+  }));
+  $("items").hidden = items.length === 0;
+}
+
+function preview(args) {
+  if (proposalId) return;
+  if (args.title) $("title").textContent = args.title;
+  $("lead").textContent = "Your assistant is preparing this…";
+}
+
+function filed(result) {
+  const res = (result && result.structuredContent) || {};
+  if (result && result.isError || !res.items) {
+    $("lead").textContent = ((result && result.content) || []).filter((c) => c.type === "text").map((c) => c.text).join("\n") || "This could not be proposed.";
+    return;
+  }
+  proposalId = res.proposal_id;
+  url = res.review_url;
+  if (!proposalId) {
+    $("lead").textContent = "Nothing new to approve.";
+    draw(res.items.map((i) => ({ ...i, title: i.key })), false);
+    return;
+  }
+  link();
+  $("lead").textContent = "Nothing is saved until you approve it, signed in to the Context Lake.";
+  refresh();
+}
+
+function link() {
+  $("open").hidden = !host.openLinks || !/^https?:\/\//.test(url || "");
+  $("link").textContent = url;
+  $("link").hidden = !$("open").hidden;
+}
+
+async function refresh() {
+  clearTimeout(timer);
+  if (!proposalId || !host.serverTools) return;
+  let proposal;
+  try {
+    const answer = await request("tools/call", { name: "read", arguments: { id: proposalId } });
+    proposal = answer.structuredContent && answer.structuredContent.proposal;
+  } catch { /* shown as it was; tried again below */ }
+  if (proposal) {
+    const waiting = proposal.status === "waiting_for_you";
+    $("title").textContent = proposal.title;
+    draw(proposal.items, waiting);
+    if (proposal.status === "saving") $("lead").textContent = "You approved this. It is still being saved.";
+    else if (!waiting) return decided(proposal);
+  }
+  // Every few seconds at first, then less and less often, for about an hour
+  if (++polls < 90) timer = setTimeout(refresh, Math.min(4000 + polls * 800, 60000));
+}
+
+function decided(proposal) {
+  const count = (state) => proposal.items.filter((i) => i.status === state).length;
+  const parts = [[count("saved"), "saved"], [count("waiting_for_steward"), "waiting for a steward"], [count("declined"), "left out"]].filter(([n]) => n).map(([n, t]) => n + " " + t);
+  const byPerson = proposal.status === "decided" || proposal.status === "declined";
+  $("lead").textContent = byPerson ? "You decided: " + (parts.join(", ") || "nothing saved") + "." : (CLOSED[proposal.status] || words(proposal.status) + ".");
+  $("open").hidden = $("link").hidden = true;
+  finished = true;
+  if (told || !host.updateModelContext) return;
+  told = true;
+  const lines = proposal.items.map((i) => "- " + i.key + ": " + (STATES[i.status] || words(i.status)));
+  request("ui/update-model-context", { content: [{ type: "text", text: (byPerson ? "The user decided proposal " + proposal.proposal_id : "Proposal " + proposal.proposal_id + " closed without a decision by the user (" + proposal.status + ")") + ":\n" + lines.join("\n") }] }).catch(() => {});
+}
+
+$("open").addEventListener("click", async () => {
+  polls = 0;
+  try {
+    const answer = await request("ui/open-link", { url });
+    if (answer && answer.isError) throw new Error("refused");
+  } catch {
+    $("open").hidden = true;
+    $("link").hidden = false;
+  }
+  refresh();
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden && proposalId && !finished) refresh(); });
+
+new ResizeObserver(() => {
+  const r = document.documentElement.getBoundingClientRect();
+  notify("ui/notifications/size-changed", { width: Math.ceil(r.width), height: Math.ceil(r.height) });
+}).observe(document.documentElement);
+
+request("ui/initialize", {
+  protocolVersion: "2026-01-26",
+  appInfo: { name: "context-lake-proposal", version: "1.0.0" },
+  appCapabilities: { availableDisplayModes: ["inline"] },
+}).then((answer) => {
+  host = answer.hostCapabilities || {};
+  theme(answer.hostContext);
+  notify("ui/notifications/initialized");
+}).catch(() => { $("lead").textContent = "This chat could not show the proposal. Use the link in the reply."; });
+</script>
+</body>
+</html>

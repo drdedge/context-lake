@@ -1,0 +1,272 @@
+{
+ "trace": {
+  "resourceSpans": [
+   {
+    "resource": {
+     "attributes": [
+      {
+       "key": "service.name",
+       "value": {
+        "stringValue": "credit-agents"
+       }
+      }
+     ]
+    },
+    "scopeSpans": [
+     {
+      "scope": {
+       "name": "invented"
+      },
+      "spans": [
+       {
+        "traceId": "f3bc653428114e5a71e9ddf0ecb7db53",
+        "spanId": "ca6cb4bea7c5b95f",
+        "name": "invoke_agent weekly-note",
+        "kind": 1,
+        "startTimeUnixNano": "1797238800000000000",
+        "endTimeUnixNano": "1797238860000000000",
+        "attributes": [
+         {
+          "key": "gen_ai.operation.name",
+          "value": {
+           "stringValue": "invoke_agent"
+          }
+         },
+         {
+          "key": "gen_ai.agent.name",
+          "value": {
+           "stringValue": "weekly-note"
+          }
+         },
+         {
+          "key": "gen_ai.conversation.id",
+          "value": {
+           "stringValue": "c1"
+          }
+         },
+         {
+          "key": "user.id",
+          "value": {
+           "stringValue": "riley.hart@meridian.example"
+          }
+         }
+        ],
+        "status": {}
+       },
+       {
+        "traceId": "f3bc653428114e5a71e9ddf0ecb7db53",
+        "spanId": "f4baf901d1b9fcc1",
+        "parentSpanId": "ca6cb4bea7c5b95f",
+        "name": "execute_tool mcp__ecl__search",
+        "kind": 1,
+        "startTimeUnixNano": "1797238802000000000",
+        "endTimeUnixNano": "1797238803000000000",
+        "attributes": [
+         {
+          "key": "gen_ai.operation.name",
+          "value": {
+           "stringValue": "execute_tool"
+          }
+         },
+         {
+          "key": "gen_ai.tool.name",
+          "value": {
+           "stringValue": "mcp__ecl__search"
+          }
+         },
+         {
+          "key": "gen_ai.tool.call.arguments",
+          "value": {
+           "stringValue": "{\"query\": \"covenant cure period\"}"
+          }
+         },
+         {
+          "key": "gen_ai.tool.call.result",
+          "value": {
+           "stringValue": "{\"query\": \"covenant cure period\", \"match\": \"words\", \"results\": [], \"more\": false}"
+          }
+         }
+        ],
+        "status": {}
+       },
+       {
+        "traceId": "f3bc653428114e5a71e9ddf0ecb7db53",
+        "spanId": "ebbfb53547b778a1",
+        "parentSpanId": "ca6cb4bea7c5b95f",
+        "name": "execute_tool mcp__ecl__read",
+        "kind": 1,
+        "startTimeUnixNano": "1797238803000000000",
+        "endTimeUnixNano": "1797238804000000000",
+        "attributes": [
+         {
+          "key": "gen_ai.operation.name",
+          "value": {
+           "stringValue": "execute_tool"
+          }
+         },
+         {
+          "key": "gen_ai.tool.name",
+          "value": {
+           "stringValue": "mcp__ecl__read"
+          }
+         },
+         {
+          "key": "gen_ai.tool.call.arguments",
+          "value": {
+           "stringValue": "{\"id\": \"issuer:harbourline@3f9c21ab#L4\"}"
+          }
+         },
+         {
+          "key": "gen_ai.tool.call.result",
+          "value": {
+           "stringValue": "# Harbourline\n\n_issuer · Public side view_\n\nCovenant reports are on the shared drive."
+          }
+         }
+        ],
+        "status": {}
+       },
+       {
+        "traceId": "f3bc653428114e5a71e9ddf0ecb7db53",
+        "spanId": "74dda5282c81de22",
+        "parentSpanId": "ca6cb4bea7c5b95f",
+        "name": "execute_tool get_fund_nav",
+        "kind": 1,
+        "startTimeUnixNano": "1797238804000000000",
+        "endTimeUnixNano": "1797238805000000000",
+        "attributes": [
+         {
+          "key": "gen_ai.operation.name",
+          "value": {
+           "stringValue": "execute_tool"
+          }
+         },
+         {
+          "key": "gen_ai.tool.name",
+          "value": {
+           "stringValue": "get_fund_nav"
+          }
+         },
+         {
+          "key": "gen_ai.tool.call.arguments",
+          "value": {
+           "stringValue": "{\"fund\": \"Meridian Credit Fund I\", \"as_of\": \"latest\"}"
+          }
+         },
+         {
+          "key": "gen_ai.tool.call.result",
+          "value": {
+           "stringValue": "{\"fund\": \"Meridian Credit Fund I\", \"nav\": 512400000.5, \"currency\": \"EUR\"}"
+          }
+         }
+        ],
+        "status": {}
+       },
+       {
+        "traceId": "f3bc653428114e5a71e9ddf0ecb7db53",
+        "spanId": "f1727214f4ef703f",
+        "parentSpanId": "ca6cb4bea7c5b95f",
+        "name": "execute_tool load_covenants",
+        "kind": 1,
+        "startTimeUnixNano": "1797238805000000000",
+        "endTimeUnixNano": "1797238806000000000",
+        "attributes": [
+         {
+          "key": "gen_ai.operation.name",
+          "value": {
+           "stringValue": "execute_tool"
+          }
+         },
+         {
+          "key": "gen_ai.tool.name",
+          "value": {
+           "stringValue": "load_covenants"
+          }
+         },
+         {
+          "key": "gen_ai.tool.call.arguments",
+          "value": {
+           "stringValue": "{\"issuer\": \"Harbourline\"}"
+          }
+         },
+         {
+          "key": "gen_ai.tool.call.result",
+          "value": {
+           "stringValue": "{\"tests\": [\"leverage\", \"interest cover\"], \"status\": \"pass\"}"
+          }
+         }
+        ],
+        "status": {}
+       },
+       {
+        "traceId": "f3bc653428114e5a71e9ddf0ecb7db53",
+        "spanId": "f37415afb05362d3",
+        "parentSpanId": "ca6cb4bea7c5b95f",
+        "name": "execute_tool draft_memo",
+        "kind": 1,
+        "startTimeUnixNano": "1797238806000000000",
+        "endTimeUnixNano": "1797238807000000000",
+        "attributes": [
+         {
+          "key": "gen_ai.operation.name",
+          "value": {
+           "stringValue": "execute_tool"
+          }
+         },
+         {
+          "key": "gen_ai.tool.name",
+          "value": {
+           "stringValue": "draft_memo"
+          }
+         },
+         {
+          "key": "gen_ai.tool.call.arguments",
+          "value": {
+           "stringValue": "{\"template\": \"weekly\"}"
+          }
+         },
+         {
+          "key": "gen_ai.tool.call.result",
+          "value": {
+           "stringValue": "Draft saved."
+          }
+         }
+        ],
+        "status": {}
+       },
+       {
+        "traceId": "f3bc653428114e5a71e9ddf0ecb7db53",
+        "spanId": "9654e687c6cea91f",
+        "parentSpanId": "ca6cb4bea7c5b95f",
+        "name": "chat",
+        "kind": 3,
+        "startTimeUnixNano": "1797238840000000000",
+        "endTimeUnixNano": "1797238850000000000",
+        "attributes": [
+         {
+          "key": "gen_ai.operation.name",
+          "value": {
+           "stringValue": "chat"
+          }
+         },
+         {
+          "key": "gen_ai.input.messages",
+          "value": {
+           "stringValue": "[{\"role\": \"user\", \"parts\": [{\"type\": \"text\", \"content\": \"Prepare the weekly Harbourline note.\"}]}, {\"role\": \"assistant\", \"parts\": [{\"type\": \"text\", \"content\": \"Done. I took the covenant report from the shared drive.\"}]}, {\"role\": \"user\", \"parts\": [{\"type\": \"text\", \"content\": \"That's out of date. Covenant reports are now in the Risk library, not the shared drive. Ask riley.hart@meridian.example, the NAV was \\u20ac512.4m.\"}]}]"
+          }
+         },
+         {
+          "key": "ecl.wall_side",
+          "value": {
+           "stringValue": "public_side"
+          }
+         }
+        ],
+        "status": {}
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

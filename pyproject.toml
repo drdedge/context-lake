@@ -1,0 +1,82 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "enterprise-context-lake"
+version = "0.1.0"
+description = "Enterprise Context Lake — bitemporal institutional knowledge substrate, hexagonal adapters, FastMCP, and a wiki-style workspace"
+readme = "README.md"
+license = "PolyForm-Noncommercial-1.0.0"
+license-files = ["LICENSE", "LICENSING.md"]
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.32.0",
+    "sqlalchemy>=2.0.36",
+    "aiosqlite>=0.20.0",
+    "greenlet>=3.1.0",
+    "pydantic>=2.10.0",
+    "httpx>=0.28.0",
+    "pyyaml>=6.0.2",
+    "cachetools>=5.5.0",
+    "sse-starlette>=2.2.0",
+    "python-dotenv>=1.0.1",
+    "mcp>=2.0.0",
+    "fastmcp>=4.2.6",
+]
+
+[project.optional-dependencies]
+# Bolt-on sign-in modules (packages/signin); the core image does not need them
+signin-entra = [
+    "pyjwt>=2.10.0",
+    "cryptography>=44.0.0",
+]
+# PostgreSQL in place of SQLite (ADR-015); the core image does not need it
+postgres = ["psycopg[binary]>=3.2.0"]
+dev = [
+    "enterprise-context-lake[signin-entra]",
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+    "hypothesis>=6.120.0",
+    "pypdf>=5.0.0",  # fixtures/validate_fixtures.py
+]
+
+[tool.setuptools]
+packages = [
+    "context_core",
+    "context_storage",
+    "context_query",
+    "context_api",
+    "context_mcp",
+    "context_demo",
+    "context_signin",
+]
+
+[tool.setuptools.package-data]
+context_core = ["*.yaml"]
+context_api = ["swagger_ui/*"]
+context_mcp = ["*.html"]
+
+[tool.setuptools.package-dir]
+context_core = "packages/core/context_core"
+context_storage = "packages/storage/context_storage"
+context_query = "packages/query/context_query"
+context_api = "packages/api/context_api"
+context_mcp = "packages/mcp/context_mcp"
+context_demo = "packages/demo/context_demo"
+context_signin = "packages/signin/context_signin"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = [
+    "packages/core",
+    "packages/storage",
+    "packages/query",
+    "packages/api",
+    "packages/mcp",
+    "packages/demo",
+    "packages/signin",
+    "agents",
+]

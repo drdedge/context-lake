@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/ecl_sync.py\" pull --quiet; cat \"$HOME/.claude/ecl/layers.md\" 2>/dev/null; exit 0",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/ecl_sync.py\" push --quiet; exit 0",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

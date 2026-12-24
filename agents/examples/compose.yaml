@@ -1,0 +1,23 @@
+# Always on: one small container that does a round every hour. It opens no port.
+# From this directory: docker compose up -d --build
+services:
+  ecl-agents:
+    build:
+      context: ..
+      args:
+        EXTRAS: "[claude]"  # leave out for the rules only
+    command: ["watch", "--every", "3600"]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      ECL_URL: https://apps.example.com/ecl
+      ECL_AGENT_KEYS: /run/secrets/agent_keys
+      ECL_AGENT_MODEL: claude  # or none, or package.module:function
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    secrets: [agent_keys]
+
+secrets:
+  agent_keys:
+    file: ./agent-keys.txt  # from the Agents screen; readable by user 10001, and never in Git

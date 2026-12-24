@@ -1,0 +1,263 @@
+# Approval rules for context change sets (DRAFT: starting rules awaiting the firm's review).
+#
+# Every change to context (from the UI, an MCP/API harness or a lake agent) becomes a
+# change set. Each item in the change set is matched against these rules, top to bottom, and the
+# FIRST matching rule decides that item. The change set then needs the strictest outcome of its
+# items: if any item needs review, the whole change set waits for approval.
+#
+# Override this file without touching code by pointing CONTEXT_LAKE_APPROVAL_RULES at another YAML
+# or JSON file with the same shape.
+#
+# match keys (all optional; every key given must match):
+#   kinds:              change | revert
+#   record_types:       entity | knowledge_item | topic | claim | memory | watchlist | vocab_term
+#   ops:                upsert | delete | claim_create | claim_update
+#   sources:            ui | api | harness | agent | upload | import | system
+#   wall_sides:         wall side of the record after the change
+#   epistemic_statuses: claim status after the change
+#   privileged:         true when a claim change creates or edits an approved fact or a mandatory
+#                       directive, or edits an existing claim
+#   crosses_wall:       true when the change moves a record to a different wall side, or a private-side
+#                       author changes anything on the public side
+#   is_new:             true when the record does not exist yet
+#   author_is_owner:    true when a personal memory or watchlist is changed by its owner
+#   author_is_steward:  true when the author is in the record's steward groups (write_acl_groups of
+#                       the record as it stands, or of a claim's subject entity; owner_group for topics
+#                       and terms). A new record belongs to the stewards of the unit that will read it,
+#                       or to the firm's stewards; the groups named in the change itself never count.
+#   scope_types:        claim scope after the change (user | team | bu | firm | ...)
+#   channels:           claim channel (fact | directive); directive when it is one before or after the change
+#   mandatory:          true when the claim is a mandatory directive before or after the change
+#   content_clean:      true when the text passes the secret scan and the sensitive-topic check
+#   lasting:            false when the text gives a figure that may be a passing reading (refused outright when it surely is).
+#                       An auto rule without this key never takes such a change from an assistant
+#   small_fix:          true when a change to a page by a steward's assistant or a hosted agent is nothing but a listed
+#                       spelling slip, a dead wiki link or a later "last checked" date (small_fixes.py decides)
+#   firm_wide:          true when everyone in the firm can read the record, before or after the change
+#   min_corroborators:  at least this many server-verified teammates hold a similar personal note
+#                       (set only by the promotion service, never taken from a request)
+#   source_memory_types: memory_type of the personal memory a promotion came from
+#
+# outcome keys:
+#   approval:           auto | review
+#   approvers:          who may approve: "steward" (the record's steward groups) or "group:<name>"
+#   min_approvals:      distinct approvers needed (each listed approver kind must be covered)
+#   allow_self_approval: whether the author may approve their own change set
+
+rules:
+  - id: wall-crossing
+    description: Moving a record across the information barrier needs compliance and a steward.
+    match: {crosses_wall: true}
+    approval: review
+    approvers: ["group:compliance-oversight", "steward"]
+    min_approvals: 2
+
+  - id: personal-owner
+    description: People edit their own personal memory and watchlist freely.
+    match: {record_types: [memory, watchlist], author_is_owner: true}
+    approval: auto
+
+  # What a second steward always checks when an assistant asks (23 December 2026, ADR-021). "Second" because the
+  # person the assistant works for cannot approve: they may be the only steward who has seen it.
+  - id: assistant-private-side
+    description: Anything on the private side or above the wall that an assistant asks for needs a steward other than the person it works for.
+    match: {sources: [agent, harness, mcp, skill], record_types: [claim, entity, knowledge_item], wall_sides: [private_side, above_the_wall]}
+    approval: review
+    approvers: [steward]
+    min_approvals: 1
+
+  - id: assistant-firm-wide
+    description: Anything the whole firm reads that an assistant asks for needs a steward other than the person it works for.
+    match: {sources: [agent, harness, mcp, skill], record_types: [claim, entity, knowledge_item], firm_wide: true}
+    approval: review
+    approvers: [steward]
+    min_approvals: 1
+
+  - id: assistant-contract-term
+    description: >-
+      A figure in an assistant's words may be a contract term or a passing reading. A steward other than the
+      person it works for decides.
+    match: {sources: [agent, harness, mcp, skill], record_types: [claim, entity, knowledge_item], lasting: false}
+    approval: review
+    approvers: [steward]
+    min_approvals: 1
+
+  - id: agent-proposal-low-risk
+    description: Agents, skills, and harnesses may add unverified observations, candidate SOPs and disputes.
+    match:
+      record_types: [claim]
+      ops: [claim_create]
+      sources: [agent, harness, skill]
+      epistemic_statuses: [unverified_observation, candidate_sop, disputed]
+      channels: [fact]
+      mandatory: false
+      wall_sides: [public_side]
+      lasting: true
+    approval: auto
+
+  - id: assistant-small-fix
+    description: >-
+      A steward may approve a small fix that their own assistant, or a hosted agent whose key they made, suggests to
+      a page of their team or business unit: a listed spelling slip, a dead wiki link, or a later "last checked" date.
+      The lake compares the whole page and decides what counts (small_fixes.py). It never saves without a person.
+    match:
+      kinds: [change]
+      record_types: [entity]
+      ops: [upsert]
+      sources: [harness, mcp, agent]
+      wall_sides: [public_side]
+      crosses_wall: false
+      is_new: false
+      firm_wide: false
+      lasting: true
+      small_fix: true  # only for a steward's own assistant, or a hosted agent
+    approval: review
+    approvers: [steward]
+    min_approvals: 1
+    allow_self_approval: true
+
+  - id: new-page
+    description: >-
+      A new page always waits for a steward of the unit it belongs to, who decides in the web
+      inbox. A steward may confirm their own page there.
+    match: {record_types: [entity], ops: [upsert], is_new: true}
+    approval: review
+    approvers: [steward]
+    min_approvals: 1
+    allow_self_approval: true
+
+  - id: harness-team-corroborated
+    description: >-
+      An assistant may add a durable, public-side team fact that at least two teammates' own notes
+      corroborate (counted against the source note, which the statement must still match), when it passes
+      the secret and sensitive-topic checks. Directives never merge this way. Stewards are notified.
+    match:
+      record_types: [claim]
+      ops: [claim_create]
+      sources: [harness, mcp]
+      scope_types: [team]
+      channels: [fact]
+      wall_sides: [public_side]
+      mandatory: false
+      content_clean: true
+      lasting: true
+      epistemic_statuses: [approved_fact, convention]
+      source_memory_types: [feedback, project, reference, note]
+      min_corroborators: 2
+    approval: auto
+    grants_steward_authority: true
+
+  - id: harness-team-steward
+    description: >-
+      A team steward's assistant may add a durable, public-side fact to that steward's own team when it
+      passes the secret and sensitive-topic checks (directives wait for the web inbox). Other stewards are notified.
+    match:
+      record_types: [claim]
+      ops: [claim_create]
+      sources: [harness, mcp]
+      scope_types: [team]
+      channels: [fact]
+      wall_sides: [public_side]
+      mandatory: false
+      content_clean: true
+      lasting: true
+      epistemic_statuses: [approved_fact, convention]
+      source_memory_types: [feedback, project, reference, note]
+      author_is_steward: true
+    approval: auto
+
+  - id: harness-team-steward-correction
+    description: >-
+      A team steward's assistant may correct or retire a public-side fact of that team. A change to a
+      directive waits for the web inbox, like a new one.
+    match:
+      record_types: [claim]
+      ops: [claim_update]
+      sources: [harness, mcp]
+      scope_types: [team]
+      channels: [fact]
+      wall_sides: [public_side]
+      mandatory: false
+      content_clean: true
+      lasting: true
+      author_is_steward: true
+    approval: auto
+
+  - id: harness-upper-layer-review
+    description: >-
+      Assistant proposals at business-unit level always wait for a
+      steward of the unit, who decides in the web inbox (a steward may confirm their own proposal there).
+    match: {record_types: [claim], sources: [harness, mcp], scope_types: [bu]}
+    approval: review
+    approvers: [steward]
+    min_approvals: 1
+    allow_self_approval: true
+
+  - id: harness-mandatory-review
+    description: Mandatory directives proposed by an assistant wait for a steward in the web inbox.
+    match: {record_types: [claim], sources: [harness, mcp], mandatory: true}
+    approval: review
+    approvers: [steward]
+    min_approvals: 1
+    allow_self_approval: true
+
+  - id: harness-team-review
+    description: >-
+      Any other assistant proposal about a public-side team claim (a directive, new or changed, an uncorroborated
+      note, or a copy demoted from the business unit) waits for a steward of the team, who decides in the web inbox. A
+      sole steward may confirm their own proposal there, as at business-unit level.
+    match:
+      record_types: [claim]
+      ops: [claim_create, claim_update]
+      sources: [harness, mcp]
+      scope_types: [team]
+      wall_sides: [public_side]
+      mandatory: false
+      content_clean: true
+    approval: review
+    approvers: [steward]
+    min_approvals: 1
+    allow_self_approval: true
+
+  - id: agent-privileged
+    description: >-
+      An agent, skill, or harness changing approved facts, directives, pages, or knowledge items needs a steward
+      other than the person it works for.
+    match: {sources: [agent, harness, mcp, skill], record_types: [claim, entity, knowledge_item, topic, vocab_term]}
+    approval: review
+    approvers: [steward]
+    min_approvals: 1
+
+  - id: vocabulary
+    description: >-
+      Editing the taxonomy (entity types, identifier schemes, predicates, tag values) needs a
+      steward of that vocabulary, unless a steward makes the edit. Terms first seen in data are
+      registered as "proposed" automatically and recorded in history; approving one is an edit.
+    match: {record_types: [vocab_term], author_is_steward: false}
+    approval: review
+    approvers: [steward]
+    min_approvals: 1
+
+  - id: private-side
+    description: Private-side changes by someone who is not a steward need a steward.
+    match: {wall_sides: [private_side], author_is_steward: false}
+    approval: review
+    approvers: [steward]
+    min_approvals: 1
+
+  - id: steward-self
+    description: Stewards editing records they steward are approved automatically (and recorded).
+    match: {author_is_steward: true}
+    approval: auto
+
+  - id: low-risk-claim
+    description: Anyone may add unverified observations.
+    match: {record_types: [claim], ops: [claim_create], privileged: false, epistemic_statuses: [unverified_observation]}
+    approval: auto
+
+  - id: default-review
+    description: Everything else needs one steward.
+    match: {}
+    approval: review
+    approvers: [steward]
+    min_approvals: 1
