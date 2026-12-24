@@ -15,6 +15,7 @@ from context_core import curation, promotions, proposals, record_service
 from context_core import links as web_links
 from context_core.assistant_tools import check_call, check_correction, check_items
 from context_core.content_checks import content_reasons
+from context_core.domain_work import domain_work
 from context_core.exceptions import NotFoundError, PendingApprovalError, ValidationError
 from context_core.filing import pages_under, split_topics
 from context_core.glossary import other_names
@@ -573,6 +574,16 @@ async def tool_find_data(runtime: LakeRuntime, principal: Principal, *, what: st
         source["url"] = _url("page", source["id"])
     if not found["sources"]:
         found["note"] = "No source on file. Ask the person where it lives, then propose it as a data_source, without the figure itself."
+    return found
+
+
+async def tool_domain_work(runtime: LakeRuntime, principal: Principal, *, about: str, limit: int = 10, offset: int = 0) -> dict[str, Any]:
+    """What a team's or topic's pages need. A list of faults is not a reading of the pages, so the usage counts leave it out."""
+    found = await domain_work(runtime, decorated(runtime, principal), about=about, limit=limit, offset=offset)
+    for item in found["items"]:
+        page = item["page"]
+        if page["is"] != "fact":
+            page["url"] = _url("page" if page["is"] == "page" else "memory", page["id"])
     return found
 
 

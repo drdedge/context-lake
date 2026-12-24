@@ -501,7 +501,7 @@ def cadence(dates: list[str]) -> str:
     return "irregular"
 
 
-def summarise(scan: dict[str, Any]) -> dict[str, Any]:
+def summarise(scan: dict[str, Any], most: int | None = 40) -> dict[str, Any]:
     items = scan["items"]
     senders: Counter[tuple[str, str]] = Counter((i["from"]["kind"], i["from"]["label"]) for i in items if i["from"])
     groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
@@ -530,7 +530,7 @@ def summarise(scan: dict[str, Any]) -> dict[str, Any]:
         "automatic_senders": {label: n for (kind, label), n in senders.most_common() if kind == "automatic"},
         "colleagues": len({label for kind, label in senders if kind == "colleague"}),
         "people_outside_the_firm": len({label for kind, label in senders if kind == "outside"}),
-        "recurring": recurring[:40],
+        "recurring": recurring[:most],
     }
 
 
@@ -759,13 +759,15 @@ def record_key(kind: str, record: dict[str, Any]) -> str:
     return "baseline:profile" if kind == "profile" else f"baseline:{kind}:{slug(record['name'])}"
 
 
-def check(draft: dict[str, Any], scan: dict[str, Any]) -> list[str]:
+def check(draft: dict[str, Any], scan: dict[str, Any], *, alone: bool = False) -> list[str]:
+    """What must change. ``alone`` is for a draft nobody will read first: a word that opens a sentence then counts as a name
+    even where the draft also writes it without a capital."""
     problems: list[str] = []
     terms = draft["terms"]
     of_kind = lambda *kinds: [t for t, kind in terms.items() if kind in kinds]  # noqa: E731
     names = [t for t, kind in terms.items() if kind != "limit"]
     checked = {k: draft[k] for k in ("profile", "systems", "data_sources", "sops")}
-    plain = {w for _, text in strings(checked) for w in _WORD.findall(text) if w.islower()}
+    plain = set() if alone else {w for _, text in strings(checked) for w in _WORD.findall(text) if w.islower()}
     for path, text in strings(checked | {"terms": names}):
         in_terms = path.startswith("terms")
         problems += [f"{path}: {reason}" for reason in find_blocked(text, of_kind("word"))]
@@ -773,6 +775,8 @@ def check(draft: dict[str, Any], scan: dict[str, Any]) -> list[str]:
             problems.append(f"{path}: names a person from your sources: use the team or role")
         if _FIGURE.search(_NOT_A_FIGURE.sub(" ", without(text, of_kind("limit")))):
             problems.append(f"{path}: holds a figure. Say where the figure is kept instead, or list it under terms as a limit if it is a fixed rule")
+        if not in_terms and _CODE_NAME.search(without(text, names)):
+            problems.append(f"{path}: looks like the code name of a project: leave it out, or add it to terms if it is no deal")
         if not in_terms:
             problems += [f"{path}: '{name}' is not confirmed" for name in unconfirmed_names(text, names, plain)]
     return problems
@@ -856,7 +860,7 @@ def as_text(record: dict[str, Any]) -> str:
 _ABOUT_THE_WORK = ("systems", "data_sources", "requests", "works_with")
 
 
-def build(draft: dict[str, Any], team: tuple[str, str] | None = None) -> list[dict[str, Any]]:
+def build(draft: dict[str, Any], team: tuple[str, str] | None = None, *, shared_from: str = "From one person's baseline") -> list[dict[str, Any]]:
     """The items for the lake's ``propose`` tool: the user's own private records, or with ``team`` (its id and
     name) the parts of them that are not about the user. Open questions are never shared."""
     items = []
@@ -865,7 +869,7 @@ def build(draft: dict[str, Any], team: tuple[str, str] | None = None) -> list[di
         evidence = record.get("basis") or "Told by you in the interview"
         if team is not None:
             fields.pop("questions", None)
-            evidence = "From one person's baseline"
+            evidence = shared_from
             if kind == "profile":
                 fields = {k: fields[k] for k in _ABOUT_THE_WORK if k in fields}
                 if not fields:
@@ -893,16 +897,26 @@ def cmd_records(args: argparse.Namespace) -> None:
         print(f"{left} of the user's records are not offered: they hold only personal parts, or touch a sensitive topic.", file=sys.stderr)
     if len(items) > MAX_RECORDS:
         raise Stop(f"{len(items)} records is more than one proposal holds ({MAX_RECORDS}). Keep the ones the user relies on most.")
-    code = hashlib.sha256(json.dumps(items, sort_keys=True).encode()).hexdigest()[:8]
-    if args.approved:
-        if args.approved != code:
+    offer(items, args.approved, f"to offer to {team[1]}: its steward decides" if team else "for your private layer only", {
+        "title": f"For {team[1]}, from my baseline" if team else "My baseline",
+        "reason": "Parts of my baseline the team could use" if team else "What I do and how", "skill": "ecl-baseline",
+    })
+
+
+def offer(items: list[dict[str, Any]], approved: str | None, where: str, about: dict[str, str], names: Iterable[str] = ()) -> None:
+    """Show the records with a code, or with that code give them as JSON for ``propose``. ``names`` are shown with them."""
+    names = sorted(names)
+    code = hashlib.sha256(json.dumps([items, names], sort_keys=True).encode()).hexdigest()[:8]
+    if approved:
+        if approved != code:
             raise Stop("The draft has changed since the user saw it. Show the records again and ask again.")
-        title, reason = ("My baseline", "What I do and how") if team is None else (f"For {team[1]}, from my baseline", "Parts of my baseline the team could use")
-        print(json.dumps({"title": title, "reason": reason, "skill": "ecl-baseline", "items": items}, indent=2, ensure_ascii=False))
+        print(json.dumps(about | {"items": items}, indent=2, ensure_ascii=False))
         return
     for item in items:
         print(f"## {item['title']} ({_KIND_NAMES[item['kind']]})\n\n{as_text(item['fields'])}\n\n_How we know: {item['evidence']}_\n")
-    print(f"{len(items)} records, {f'to offer to {team[1]}: its steward decides' if team else 'for your private layer only'}. Code: {code}")
+    if names:
+        print(f"Later sweeps may use these names without asking you: {', '.join(names)}\n")
+    print(f"{len(items)} records, {where}. Code: {code}")
 
 
 def cmd_finish(args: argparse.Namespace) -> None:

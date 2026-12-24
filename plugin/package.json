@@ -1,6 +1,6 @@
 {
   "name": "ecl-assistant-plugin",
-  "version": "1.3.1",
+  "version": "1.5.0",
   "description": "Enterprise Context Lake for Pi and OpenCode: layered firm context, private notes and curation.",
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",

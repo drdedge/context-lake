@@ -40,6 +40,7 @@ from context_api.layers_routes import router as layers_router
 from context_api.tools_routes import router as tools_router
 from context_api.tokens_routes import router as tokens_router
 from context_api.agent_routes import router as agent_router
+from context_api.start_routes import router as start_router
 from context_api.agents_routes import router as agents_router
 from context_api.curation_routes import router as curation_router
 from context_api.usage_routes import router as usage_router
@@ -205,6 +206,7 @@ def create_app(
         tokens_router,
         tools_router,
         agent_router,
+        start_router,
         agents_router,
         curation_router,
         viewer_router,

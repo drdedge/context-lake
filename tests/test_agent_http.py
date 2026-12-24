@@ -18,6 +18,7 @@ READS = [
     ("read", "/agent/v1/read", {"id": f"unit:{TEAM}"}),
     ("find_data", "/agent/v1/find-data", {"what": "fund AUM"}),
     ("curation_inbox", "/agent/v1/inbox", {"role": "mine"}),
+    ("domain_work", "/agent/v1/domain-work", {"about": TEAM}),
 ]
 
 

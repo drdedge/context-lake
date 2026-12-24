@@ -6,7 +6,7 @@ The lake has two MCP servers. People's assistants use `/mcp`, hosted agents use 
 
 | Group | Tools | Effect |
 |---|---|---|
-| `read` | `get_context`, `search`, `read`, `read_wiki_structure`, `find_data`, `curation_inbox` | Changes nothing on a page |
+| `read` | `get_context`, `search`, `read`, `read_wiki_structure`, `find_data`, `curation_inbox`, `domain_work`, `contribute_guide` | Changes nothing on a page |
 | `notes` | `remember`, `sync_memories` | Saves, overwrites or deletes the person's own notes, which nobody else reads |
 | `changes` | `propose`, `promote`, `propose_correction`, `flag`, `decide` | Asks for a change to a shared page, flags a problem, or settles an inbox item. The person and the approval rules decide what is saved |
 

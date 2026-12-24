@@ -19,6 +19,10 @@ export default defineConfig({
         target: apiTarget,
         changeOrigin: true,
       },
+      "/agent/": {
+        target: apiTarget,
+        changeOrigin: true,
+      },
       "/mcp": {
         target: apiTarget,
         changeOrigin: true,

@@ -40,7 +40,7 @@ The answer has `status: "waiting_for_you"` and a `review_url`. Nothing has been 
 | `promote` | Shares a note with a team, or a team fact more widely | `based_on` (its id), `to` |
 | `correct`, `retire` | Changes or ends a fact | `claim_id`, and `text` for a correction |
 
-Data sources, systems and procedures have kinds of their own: see the [technical overview](../technical-overview.md).
+Data sources, systems and procedures have kinds of their own: see the [technical overview](../technical-overview.md). With `add: true` your fields are added to the record of the same name and nothing there is replaced; a procedure that exists is refused. To rewrite a record, put its key in `page` and send every field.
 
 ## What the person sees
 
@@ -83,6 +83,7 @@ Every route takes the same token and gives the same answer as the MCP tool. Chan
 | Save the person's own note | `remember` | `POST /agent/v1/notes` |
 | Tell stewards something is wrong or missing | `flag` | `POST /agent/v1/flags` |
 | See what is waiting for the person | `curation_inbox` | `GET /agent/v1/inbox` |
+| See what a team's or topic's pages need | `domain_work` | `GET /agent/v1/domain-work?about=` |
 
 ```bash
 curl -s -H "Authorization: Bearer $ECL_TOKEN" --get --data-urlencode "query=trustee tape" "$ECL_URL/agent/v1/search"

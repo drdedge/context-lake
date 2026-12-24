@@ -106,7 +106,7 @@ async def test_curation_tools_round_trip_with_pats(tmp_path: Path) -> None:
         init = await riley.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}})
         assert init.get("instructions")
         names = {t["name"] for t in (await riley.rpc("tools/list"))["tools"]}
-        assert names == CONTRACT_TOOLS | {"read_wiki_structure", "find_data"}
+        assert names == CONTRACT_TOOLS | {"read_wiki_structure", "find_data", "domain_work", "contribute_guide"}
         assert "curate" in {p["name"] for p in (await riley.rpc("prompts/list"))["prompts"]}
         prompt = await riley.rpc("prompts/get", {"name": "curate", "arguments": {}})
         assert "curation_inbox" in json.dumps(prompt)

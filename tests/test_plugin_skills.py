@@ -10,7 +10,7 @@ import pytest
 from conftest import REPO_ROOT
 
 PLUGIN = REPO_ROOT / "plugin"
-SKILLS = ["ecl-curate", "ecl-capture", "ecl-baseline", "ecl-traces"]
+SKILLS = ["ecl-curate", "ecl-capture", "ecl-baseline", "ecl-traces", "ecl-contribute", "ecl-librarian"]
 ALLOWED_FIELDS = {"name", "description", "license", "compatibility", "metadata", "allowed-tools"}
 
 # The tools an assistant works with; the server adds only `read_wiki_structure` for browsing.
@@ -26,8 +26,9 @@ CONTRACT_TOOLS = {
     "propose_correction",
     "flag",
     "decide",
-    "propose",
     "find_data",
+    "domain_work",
+    "contribute_guide",
 }
 
 

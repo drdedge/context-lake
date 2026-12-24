@@ -58,7 +58,7 @@ args = ["-m", "context_mcp", "--user", "user:fund-steward", "--channel-mode", "d
 
 ## 4. Verifying tools
 
-1. List the tools. In direct mode you should see the ten curation tools: `get_context`, `search`, `read`, `remember`, `sync_memories`, `curation_inbox`, `promote`, `propose_correction`, `flag` and `decide`, plus `propose` for skills, `find_data` for where figures live and `read_wiki_structure` for browsing pages, thirteen in all. In `shared` channel mode the memory-writing tools are hidden.
+1. List the tools. In direct mode you should see the ten curation tools: `get_context`, `search`, `read`, `remember`, `sync_memories`, `curation_inbox`, `promote`, `propose_correction`, `flag` and `decide`, plus `propose` for skills, `find_data` for where figures live, `domain_work` for people who look after an area, `read_wiki_structure` for browsing pages and `contribute_guide` for the steps of contributing, fifteen in all. In `shared` channel mode the memory-writing tools are hidden.
 2. Call `get_context`: it returns your layers as markdown, an `etag`, your units and `pending` counts.
 3. Ask Codex "anything in my curation inbox?": it should call `curation_inbox` and report suggestions, approvals and recent automatic merges.
 4. Ask it to `read` a page by its key, for example `unit:team-a1`: you should get markdown with links and numbered sources.

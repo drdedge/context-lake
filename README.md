@@ -92,6 +92,8 @@ The guided tour opens on your first visit and walks through each page in a few s
 
 ChatGPT and claude.ai are not supported yet: they need a sign-in flow that has not been built.
 
+6. **Keep it current.** Open **Contribute** in the wiki and paste the text into your assistant, or just ask it over MCP. It can look through your own work every week for new systems, teams and routines, take out names and figures, and leave the rest for you to approve. If you look after a topic or team, a second text makes your assistant its librarian: [Contribute](docs/guides/contribute.md).
+
 ## Status and what is next
 
 This is a deliberately small first version, ready to deploy as one container behind the firm's single sign-on, with nightly backups. It runs today on invented demonstration data for a fictional firm, "Meridian". It includes the wiki, the four layers, agent-driven curation and the guardrails above.

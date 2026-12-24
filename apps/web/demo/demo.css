@@ -12,6 +12,10 @@
 [data-testid="graph-filter-popover"] fieldset {
   display: none;
 }
+/* The line to paste points at the lake it is copied from, and there is none behind the demo. */
+[data-testid="nav-contribute"] {
+  display: none;
+}
 /* Nobody has used the demo's wiki yet, so its counts would all be zero, and its firm hosts no agents. */
 [data-testid="nav-usage"],
 [data-testid="nav-agents"] {

@@ -20,6 +20,7 @@ import { LinkIndexContext } from "./components/LinkedText";
 import { TopicPage } from "./components/TopicPage";
 import { TopicsIndex } from "./components/TopicsIndex";
 import { AgentsView } from "./components/AgentsView";
+import { ContributeView } from "./components/ContributeView";
 import { ToolsView } from "./components/ToolsView";
 import { UsageView } from "./components/UsageView";
 import { Tour } from "./components/Tour";
@@ -101,7 +102,7 @@ async function countWaiting(auth: AuthContextState, steward: boolean): Promise<n
 }
 
 /** Screens about a member's own work. Viewers have none of it, so links to these open Home. */
-const MEMBER_SCREENS: ReadonlySet<Route["name"]> = new Set(["inbox", "proposal", "layers", "context", "tools", "usage", "agents"]);
+const MEMBER_SCREENS: ReadonlySet<Route["name"]> = new Set(["inbox", "proposal", "layers", "context", "contribute", "tools", "usage", "agents"]);
 
 export function App() {
   const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
@@ -579,6 +580,8 @@ export function App() {
             <ProposalView key={route.id} id={route.id} auth={auth} onMutated={handleMutated} />
           ) : route.name === "usage" ? (
             <UsageView auth={auth} me={me} />
+          ) : route.name === "contribute" ? (
+            <ContributeView me={me} hierarchies={trees} onConnect={() => setTokensOpen(true)} />
           ) : route.name === "tools" ? (
             <ToolsView auth={auth} me={me} />
           ) : route.name === "agents" ? (

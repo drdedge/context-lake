@@ -78,6 +78,8 @@ The first version (v1) is deliberately small: one container, one data volume, la
 
 - [ ] **Try trace reading on real accounts.** `ecl-traces` was tested against stand-in servers only ([guide](docs/guides/learning-from-traces.md)). Check LangSmith's version 2 address and Tempo's answer on a real project first.
 
+- [ ] **Try the regular sweep on real accounts.** `ecl-contribute` was tested on invented mail, listings and task logs only ([guide](docs/guides/contribute.md)). Try a Microsoft 365 connector, a Codex task log and a schedule in each assistant first.
+
 ### Curation (phase 2 follow-ups)
 - [ ] **Hosted agents: a digest for stewards.** The agents run on a schedule (ADR-020) and stewards see results in the Inbox. Nothing is sent to them. *Trigger:* findings wait for weeks unseen.
 - [ ] **Hosted agents: add missing pages.** An agent can report that a page is missing but not draft it. *Trigger:* stewards ask for drafts.
@@ -91,5 +93,5 @@ The first version (v1) is deliberately small: one container, one data volume, la
 ### Later (Phase 5)
 - [ ] Investment domain as an extension package rather than core.
 - [x] Replace the custom graph physics with a library (d3-force).
-- [ ] Teams/Outlook capture into team scope.
+- [x] Teams and Outlook, by each person's own assistant and with their approval (ADR-023). Left out: a server that reads mailboxes.
 - [ ] Hooks generated from mandatory directives (enforcement, not just instruction).

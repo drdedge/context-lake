@@ -78,6 +78,13 @@ It reads mail, Teams and SharePoint only through connectors you already have in 
 
 **Before a firm rolls it out:** a person's mailbox holds other people's data too. The UK regulator requires an impact assessment before monitoring mail or messages. This skill runs for the person themselves and is not monitoring, but ask your data protection lead to confirm that, and tell staff what it does.
 
+## Keep contributing
+
+- **"Set up my regular sweep"** (`ecl-contribute`) looks through the places you agreed to for what is new, with you or on a schedule, and proposes it. It uses the checks of `ecl-baseline`.
+- **"Be the librarian for <topic or team>"** (`ecl-librarian`) lists what that area leaves open or gets wrong, asks you, and proposes your answers.
+
+Neither needs this plugin. Over MCP, ask your assistant to help you contribute: the `contribute_guide` tool gives it the steps, and the prompts `contribute` and `librarian` do the same as commands. The **Contribute** page has a text to paste. Guide: [Contribute](../docs/guides/contribute.md).
+
 ## LangSmith
 
 The skills are plain Agent Skills, which LangSmith Context Hub stores as they are:
@@ -88,7 +95,7 @@ python plugin/langsmith/push_skills.py --dry-run   # lists the files
 python plugin/langsmith/push_skills.py             # needs LANGSMITH_API_KEY
 ```
 
-This sends the `ecl-curate`, `ecl-capture` and `ecl-traces` skills, which are generic instructions and scripts. It never reads the lake. `ecl-baseline` is left out, because it reads people's mail and files and LangSmith would keep a copy.
+This sends the `ecl-curate`, `ecl-capture` and `ecl-traces` skills, which are generic instructions and scripts. It never reads the lake. `ecl-baseline`, `ecl-contribute` and `ecl-librarian` are left out, because they read people's mail and files or the lake, and LangSmith would keep a copy.
 
 **Do not connect a LangSmith agent, or any assistant traced to LangSmith, to the lake yet.** Whatever an agent reads ends up in its traces, and private-side material must never go into LangSmith. A server added to LangSmith Fleet with a fixed header also makes everyone the same person. See [TODO.md](../TODO.md) for what is needed first.
 
@@ -103,6 +110,7 @@ Everything that carries meaning is shared. The rest is thin wiring.
 | Path | Used by |
 |---|---|
 | `skills/` | every assistant; `ecl-traces` is [optional](../docs/guides/learning-from-traces.md) and holds its own scripts; `ecl-curate` is also the MCP server's `curate` prompt |
+| `start/` | the texts behind the **Contribute** page, served by the lake |
 | `scripts/ecl_sync.py` | Claude Code and Codex hooks. A copy of `scripts/ecl_sync.py`: edit the original and re-copy (a test compares them) |
 | `.claude-plugin/plugin.json`, `.mcp.json`, `hooks/hooks.json` | Claude Code |
 | `plugin.json`, `hooks/codex.json` | Codex and other Agent Plugins clients |

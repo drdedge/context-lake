@@ -663,6 +663,7 @@ test.describe("Enterprise Context Lake — Oracle 7 Full-Stack E2E", () => {
       ["inbox", "inbox-view"],
       ["layers", "layers-view"],
       ["context", "my-context-view"],
+      ["contribute", "contribute-view"],
       ["tools", "tools-view"],
     ] as const) {
       await page.getByTestId(`nav-${nav}`).click();
@@ -683,6 +684,29 @@ test.describe("Enterprise Context Lake — Oracle 7 Full-Stack E2E", () => {
     await assertNoHorizontalOverflow(page, "Home dark 1280x800");
 
     assertCleanMonitors(monitors, "Light theme");
+  });
+
+  test("9. Contribute: the line that is copied leads to instructions an assistant can read", async ({ page, context }) => {
+    const monitors = attachPageMonitors(page);
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/#/contribute", { waitUntil: "networkidle" });
+    await expect(page.getByTestId("contribute-view")).toBeVisible();
+    await page.getByTestId("contribute-copy").click();
+    await expect(page.getByTestId("contribute-copy")).toHaveText("Copied");
+    const line = await page.evaluate(() => navigator.clipboard.readText());
+    const url = /contribute_guide tool and follow it\. Without that tool, read (http\S+) instead: send the token in ECL_TOKEN/.exec(line)?.[1];
+    expect(url).toBeTruthy();
+    const told = await page.request.get(url!);
+    expect(told.ok()).toBeTruthy();
+    expect(await told.text()).toContain("SAY THIS FIRST");
+
+    // Choosing an area puts it in the other line
+    await page.getByTestId("contribute-area").selectOption({ index: 1 });
+    const area = await page.getByTestId("contribute-area").inputValue();
+    await expect(page.getByTestId("librarian-line")).toContainText(`with role librarian and area ${area}, and follow it.`);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await assertNoHorizontalOverflow(page, "Contribute on a phone");
+    assertCleanMonitors(monitors, "Contribute");
   });
 
   test("10. Dark theme: WCAG 2.2 AA on every main page", async ({ page }) => {
@@ -718,6 +742,7 @@ test.describe("Enterprise Context Lake — Oracle 7 Full-Stack E2E", () => {
       ["inbox", "inbox-view"],
       ["layers", "layers-view"],
       ["context", "my-context-view"],
+      ["contribute", "contribute-view"],
       ["tools", "tools-view"],
     ] as const) {
       await page.getByTestId(`nav-${nav}`).click();

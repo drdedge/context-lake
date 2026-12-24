@@ -75,11 +75,12 @@ class ProposalItem(BaseModel):
     to: str = Field(default=PERSONAL, max_length=128, description='"personal", or the id of one of the user\'s teams')
     title: str = Field(default="", max_length=120)
     text: str = Field(default="", max_length=TEXT_MAX, description="The exact final text")
-    page: str = Field(default="", max_length=256, description="Key of the page a fact or gap is about, or of a page to change")
+    page: str = Field(default="", max_length=256, description="Key of the page a fact or gap is about, or of a page or record to rewrite")
     claim_id: str = Field(default="", max_length=128, description="For correct and retire")
     based_on: str = Field(default="", max_length=256, description="For promote and record kinds: the id of what to share one layer up")
     reason: str = Field(default="", max_length=600)
     evidence: str = Field(default="", max_length=300, description="One plain line on where this comes from")
+    add: bool = Field(default=False, description="For record kinds: only add these fields to the record of the same name, and replace nothing")
     fields: dict[str, Any] = Field(default_factory=dict, description="Values for a record kind; page_kind for a new page; channel (fact or directive) for promote")
 
 
@@ -135,7 +136,7 @@ def _sha(value: Any) -> str:
 def _digest(item: dict[str, Any]) -> str:
     """The same content gives the same digest; why it was proposed does not count."""
     item = item | {"fields": {k: v for k, v in (item.get("fields") or {}).items() if k != "suggestion_id"}}
-    return _sha({k: item.get(k) for k in ("kind", "to", "title", "text", "page", "claim_id", "based_on", "fields")})
+    return _sha({k: item.get(k) for k in ("kind", "to", "title", "text", "page", "claim_id", "based_on", "fields")} | ({"add": True} if item.get("add") else {}))
 
 
 def _label(item: dict[str, Any]) -> str:
@@ -258,8 +259,11 @@ async def _plan(runtime: Any, principal: Principal, item: ProposalItem, *, slot:
     if records is not None and kind in records.KINDS:
         layer = "me" if item.to == PERSONAL else item.to  # which layers a record may reach is that module's rule
         fields = {**({"name": item.title} if item.title and not item.based_on else {}), **item.fields}
+        if item.add and item.page:
+            raise ValidationError("Give page to rewrite a record, or add to add to it, not both")
         plan = await records.plan_record(
-            runtime, principal, kind=kind, fields=fields, layer=layer, id=record_id, based_on=item.based_on or None
+            runtime, principal, kind=kind, fields=fields, layer=layer, id=None if item.add else item.page or record_id,
+            based_on=item.based_on or None, add=item.add,
         )
         if len(plan.items) != 1:
             raise ValidationError(f"A {kind} must be one record")
@@ -714,7 +718,7 @@ def _texts(cs: ChangeSet) -> tuple[str, str]:
 
 async def _open_item(runtime: Any, principal: Principal, skill: str, item: dict[str, Any]) -> dict[str, Any]:
     """An item still to be decided, as the person will see it. Checked again: the lake may have changed since."""
-    asked = ProposalItem(**{k: item[k] for k in ProposalItem.model_fields})
+    asked = ProposalItem(**{k: item[k] for k in ProposalItem.model_fields if k in item})
     out = {k: item[k] for k in ("key", "kind", "to", "title", "reason", "evidence", "fields")}
     try:
         plan, cs = await _check(runtime, principal, asked, slot=_slot(principal, skill, item["key"]), record_id=item["record_id"])
@@ -852,12 +856,16 @@ async def approve(
             continue
         if d is None or not d.include:
             continue
-        asked = ProposalItem(**{k: entry[k] for k in ProposalItem.model_fields})
+        asked = ProposalItem(**{k: entry[k] for k in ProposalItem.model_fields if k in entry})
         edit = {k: v for k, v in (("title", d.title), ("text", d.text), ("fields", d.fields)) if v is not None and v != getattr(asked, k)}
         if "text" in edit and (asked.kind not in KINDS or asked.kind == "retire") or "fields" in edit and asked.kind in KINDS:
             raise ValidationError(f"{_label(entry)}: that part cannot be edited here")
         final = asked.model_copy(update=edit)
         try:
+            if "fields" in edit and asked.add:  # they changed the whole record they were shown, so that is what is saved
+                _, now = await _check(runtime, principal, asked, slot=_slot(principal, skill, entry["key"]), record_id=entry["record_id"])
+                on_file = now.items[0].record_id if now.items[0].before is not None else None
+                final = final.model_copy(update={"add": False, "page": on_file or ""})
             plan, change = await _check(runtime, principal, final, slot=_slot(principal, skill, entry["key"]), record_id=entry["record_id"])
         except ContextLakeError as exc:
             raise ValidationError(f"{_label(entry)}: {exc.message}") from None

@@ -51,6 +51,8 @@ ASSISTANT_TOOLS: Mapping[str, ToolSpec] = {
     "read_wiki_structure": ToolSpec("Browse the wiki", READ),
     "find_data": ToolSpec("Find where data lives", READ),
     "curation_inbox": ToolSpec("See what is waiting", READ),
+    "domain_work": ToolSpec("See what a team or topic needs", READ),
+    "contribute_guide": ToolSpec("Learn how to contribute", READ),
     "remember": ToolSpec("Save or delete a personal note", NOTES, destructive=True),
     "sync_memories": ToolSpec("Copy the assistant's notes", NOTES, destructive=True),
     "propose": ToolSpec("Propose changes", CHANGES),

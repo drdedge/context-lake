@@ -35,6 +35,8 @@ export type Route =
   | { name: "proposal"; id: string }
   | { name: "layers" }
   | { name: "context" }
+  /** One line to paste into your own assistant, to share what you know. */
+  | { name: "contribute" }
   /** What assistants and hosted agents can call. */
   | { name: "tools" }
   /** Stewards only: which pages get used. */
@@ -246,6 +248,7 @@ export function parseHash(hash: string): Route {
     case "graph":
     case "layers":
     case "context":
+    case "contribute":
     case "tools":
     case "usage":
     case "agents":

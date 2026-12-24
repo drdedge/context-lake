@@ -4,6 +4,7 @@ import {
   BarChart3,
   Bot,
   ChevronRight,
+  HandHelping,
   Home,
   Inbox,
   Lock,
@@ -18,7 +19,7 @@ import {
 import { buildPageTree, type TreePage } from "../utils/pageTree";
 import { pageHref, routeHref, type Route } from "../utils/wikiLinks";
 
-export type NavKey = "home" | "topics" | "graph" | "inbox" | "layers" | "context" | "tools" | "usage" | "agents";
+export type NavKey = "home" | "topics" | "graph" | "inbox" | "layers" | "context" | "contribute" | "tools" | "usage" | "agents";
 
 interface NavItem {
   key: NavKey;
@@ -41,6 +42,7 @@ const NAV_GROUPS: Array<{ title?: string; items: NavItem[] }> = [
   {
     title: "Your assistant",
     items: [
+      { key: "contribute", label: "Contribute", icon: HandHelping },
       { key: "context", label: "My notes", icon: NotebookPen },
       { key: "layers", label: "Rules", icon: ScrollText },
       { key: "tools", label: "Tools", icon: Wrench },

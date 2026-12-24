@@ -4,8 +4,8 @@
 Sends only the files under plugin/skills. They are generic instructions: no notes, facts, pages or briefing from
 the lake are read or sent, so nothing private-side can reach LangSmith this way.
 
-The ecl-baseline skill is left out. It reads people's mail and files, and an agent run from LangSmith would copy
-what it reads into its traces.
+ecl-baseline and ecl-contribute are left out. They read people's mail and files, and an agent run from LangSmith would
+copy what it reads into its traces. ecl-librarian is left out because it reads the lake itself.
 
 Needs `pip install "langsmith>=0.7.35"` and LANGSMITH_API_KEY.
   python plugin/langsmith/push_skills.py --dry-run
@@ -18,7 +18,7 @@ import argparse
 from pathlib import Path
 
 SKILLS_DIR = Path(__file__).resolve().parent.parent / "skills"
-NOT_FOR_LANGSMITH = {"ecl-baseline"}
+NOT_FOR_LANGSMITH = {"ecl-baseline", "ecl-contribute", "ecl-librarian"}
 
 
 def skill_files(skill_dir: Path) -> dict[str, str]:

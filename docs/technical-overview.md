@@ -239,9 +239,11 @@ Served at `{base}/mcp/` with a personal access token. The server's instructions 
 | `flag(subject, kind, description)` | Record a `gap`, `stale`, `wrong` or `contradiction` as a quarantined team observation. Returns `{id, kind, scope}`, or `{outcome: "rejected", reasons}` when the text holds a secret or sensitive topic |
 | `decide(id, decision, note?)` | Approve, reject, dismiss or snooze a suggestion (`sug-...`), or reject a change set (`cs-...`). Approving a suggestion that changes a shared layer makes a proposal for the user. Approving a change set returns `refused` and a `web_url`; in `direct` mode, ordinary public-side team facts by someone else can be approved here |
 | `find_data(what)` | Where a figure or data set lives, who owns it, how to get it and which procedures use it ([ADR-016](adr/ADR-016-pointers-procedures-and-profiles.md)). Never the figure |
+| `domain_work(about, limit?)` | What the pages of one of the caller's teams, or of a topic, leave open, get wrong or contradict: the rules of the hosted agents on what the caller may read, plus the open questions in their own records ([ADR-023](adr/ADR-023-contributing-from-your-own-work.md)). Changes nothing |
+| `contribute_guide(role?, area?, scheduled?)` | The steps for sharing what a person knows, or for being the librarian of an area. The same texts and skills as the pasted line. Also as the prompts `contribute` and `librarian`. Changes nothing |
 | `read_wiki_structure(side?, entity_types?, topic_slug?, topics?, hierarchy?, limit?, offset?)` | Browse the pages the caller may read, by entity type. Starts with the topics. A large lake answers with page counts by type first |
 
-These thirteen are the whole surface. The resource `context://memory/me` returns the caller's personal notes.
+These fifteen are the whole surface. The resource `context://memory/me` returns the caller's personal notes.
 
 ### Records: systems, data sources, procedures and profiles ([ADR-016](adr/ADR-016-pointers-procedures-and-profiles.md))
 
@@ -279,7 +281,8 @@ An assistant opens as little as it needs: the briefing, then a search or the pag
 | Change sets and history | `/api/v1/change-sets` (`/{id}/approve`, `/reject`, `/revert`), `/api/v1/approval-rules`, `/api/v1/history/...` |
 | Claims, conflicts, inbox | `/api/v1/claims`, `/api/v1/conflicts` (`/resolve`), `/api/v1/inbox` (quarantined observations: approve or reject) |
 | Personal context | `/api/v1/memory/me`, `/api/v1/memory/notes`, `/api/v1/memory/watchlist` |
-| Reading and notes over plain HTTP (token) | `GET /agent/v1/context`, `/search`, `/read`, `/find-data`, `/inbox`; `POST /agent/v1/notes`, `/flags`. The same functions as the MCP tools, for agents without MCP ([runbook 10](runbooks/10-skills-that-propose.md)). Viewers may use the first three |
+| Reading and notes over plain HTTP (token) | `GET /agent/v1/context`, `/search`, `/read`, `/find-data`, `/inbox`, `/domain-work`; `POST /agent/v1/notes`, `/flags`. The same functions as the MCP tools, for agents without MCP ([runbook 10](runbooks/10-skills-that-propose.md)). Viewers may use the first three |
+| Contributing (token) | `GET /agent/v1/contribute.txt`, `/librarian.txt` and `/skills.zip` ([guide](guides/contribute.md)) |
 | Assistant sync (token) | `POST /agent/v1/memory/sync`, `GET /agent/v1/memory/state?origin=`, MCP at `/mcp/` |
 | Operations | `GET /healthz` (unprefixed), `/api/v1/health`, `/api/v1/events` and `/api/v1/stream` (live updates) |
 
@@ -351,6 +354,7 @@ On Windows use `.\.venv\Scripts\python.exe scripts/dev.py` (or `scripts\dev.ps1`
 - [ADR-019: Count What Is Used, by Team](adr/ADR-019-usage-counts.md)
 - [ADR-020: Hosted Agents Report and Propose, People Decide](adr/ADR-020-hosted-agents.md)
 - [ADR-022: Every Tool Is Labelled, and a Firm Can Switch Tools Off](adr/ADR-022-tool-labels-and-switches.md)
+- [ADR-023: Contributing From Your Own Work](adr/ADR-023-contributing-from-your-own-work.md)
 
 ### Operational Runbooks
 - [01: Claude Code: plugin, MCP and memory sync](runbooks/01-claude-code-mcp.md)

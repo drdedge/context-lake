@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -91,9 +91,15 @@ def _line_with(text: str, words: str) -> str:
     return line[max(0, at - 60) : at + max(len(words), 100)].strip()[:200]
 
 
+def _agent_looks_after(agent: Principal, r: Record) -> bool:
+    if isinstance(r, Entity):
+        return in_reach(agent, "entity", r.model_dump(mode="json", include={"wall_side", "read_acl_groups"}))
+    return in_reach(agent, "claim", r.model_dump(mode="json", include={"acl", "scope_type", "scope_id"}))
+
+
 @dataclass
 class Holdings:
-    """What one agent can read, and the part of it that it looks after."""
+    """What one agent or person can read, and the part of it that they look after."""
 
     principal: Principal
     pages: list[Entity]
@@ -102,7 +108,9 @@ class Holdings:
     my_claims: list[Claim]
 
     @classmethod
-    async def load(cls, store: Any, principal: Principal, now: datetime) -> Holdings:
+    async def load(cls, store: Any, principal: Principal, now: datetime, *, mine: Callable[[Record], bool] | None = None) -> Holdings:
+        """``mine`` says which records to look after. Left out, it is what an agent may write about."""
+        mine = mine or (lambda r: _agent_looks_after(principal, r))
         pages = [e for e in await store.list_entities(principal=principal, limit=None) if e.status != "archived"]
         claims = [
             c for c in await store.visible_claims(principal=principal)
@@ -111,8 +119,8 @@ class Holdings:
         ]
         return cls(
             principal, pages, claims,
-            [e for e in pages if e.entity_type not in _DIRECTORY_TYPES and in_reach(principal, "entity", e.model_dump(mode="json", include={"wall_side", "read_acl_groups"}))],
-            [c for c in claims if in_reach(principal, "claim", c.model_dump(mode="json", include={"acl", "scope_type", "scope_id"}))],
+            [e for e in pages if e.entity_type not in _DIRECTORY_TYPES and mine(e)],
+            [c for c in claims if mine(c)],
         )
 
 

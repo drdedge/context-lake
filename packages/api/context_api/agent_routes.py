@@ -117,6 +117,15 @@ async def inbox(
     return mark_side(await tools.tool_curation_inbox(get_ctx(request).mcp_runtime, principal, role=role, limit=limit), principal)
 
 
+@router.get("/agent/v1/domain-work")
+async def domain_work(
+    request: Request, about: str = Query(min_length=1), limit: int = Query(default=10, ge=1, le=25), offset: int = Query(default=0, ge=0),
+    principal: Principal = Depends(token_principal),
+) -> dict[str, Any]:
+    """Open questions and faults in the pages of one of the person's teams, or of a topic."""
+    return mark_side(await tools.tool_domain_work(get_ctx(request).mcp_runtime, principal, about=about, limit=limit, offset=offset), principal)
+
+
 # ---------------------------------------------------------------------------
 # The person's own notes, and remarks for stewards
 # ---------------------------------------------------------------------------

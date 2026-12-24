@@ -186,11 +186,11 @@ def test_langsmith_push_sends_only_the_skill_files(monkeypatch, capsys) -> None:
     assert main(["--dry-run"]) == 0
     assert pushed == {} and "would push ecl-capture: SKILL.md" in capsys.readouterr().out
     assert main([]) == 0
-    # Not ecl-baseline: it reads mail and files, which must not end up in LangSmith traces
+    # Not the skills that read mail, files or the lake, which must not end up in LangSmith traces
     assert pushed == {
         d.name: {
             f.relative_to(d).as_posix(): f.read_text(encoding="utf-8")
             for f in d.rglob("*") if f.is_file() and "__pycache__" not in f.parts
         }
-        for d in (PLUGIN / "skills").iterdir() if d.name != "ecl-baseline"
+        for d in (PLUGIN / "skills").iterdir() if d.name not in ("ecl-baseline", "ecl-contribute", "ecl-librarian")
     }

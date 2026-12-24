@@ -171,12 +171,15 @@ async def plan_record(
     layer: str = ME,
     id: str | None = None,
     based_on: str | None = None,
+    add: bool = False,
 ) -> RecordPlan:
     """Check a record and work out the change that saves it. Writes nothing; raises ValidationError when it is wrong.
 
     ``layer`` is "me" or a unit id. ``id`` rewrites that note or page; without it, a
     profile, system or data source the unit already has is added to. ``based_on`` shares one of the caller's own
     procedures, or a record from the layer below; ``fields`` may then be left out to share it as it is.
+    With ``add``, a record of the same name is only ever added to, the person's own ones too. A procedure is then refused:
+    its steps are in order, so somebody has to say where new ones go.
     """
     if kind not in KINDS:
         raise ValidationError(f"kind must be one of {', '.join(KINDS)}")
@@ -211,7 +214,7 @@ async def plan_record(
     if missing:
         notes.append("Not on file yet, so kept as a plain name: " + ", ".join(missing[:10]))
     if layer == ME:
-        return await _personal_plan(store, principal, kind, record, id, notes, asks)
+        return await _personal_plan(store, principal, kind, record, id, notes, asks, add)
 
     if org is None:
         raise ValidationError("Sharing needs an organisation file (ECL_ORG_CONFIG)")
@@ -320,13 +323,21 @@ async def already_added(store: Any, new: Entity, principal: Principal) -> Entity
 
 
 async def _personal_plan(
-    store: Any, principal: Principal, kind: str, record: Any, id: str | None, notes: list[str], asks: list[str]
+    store: Any, principal: Principal, kind: str, record: Any, id: str | None, notes: list[str], asks: list[str], add: bool = False
 ) -> RecordPlan:
     mine = await store.list_memories(principal=principal)
     key = f"{kind}/{'me' if kind == 'profile' else _slug(record.name)}"
     note = next((m for m in mine if (m.memory_id == id if id else m.key == key and m.scope_type == "user")), None)
     if id and (note is None or records.NOTE_TAG not in note.tags or not note.key.startswith(f"{kind}/")):
         raise NotFoundError(f"No {KIND_LABEL[kind]} of yours with that id")
+    if add and note is not None and (held := records.from_note(note.content)) is not None:
+        if kind == "sop":
+            raise ValidationError(f"You already have a procedure called {held[1].name}. Change it with page={note.memory_id} and every field")
+        record = records.add_to(kind, held[1], record)
+        if records.dump(kind, record) == records.dump(kind, held[1]):
+            raise ValidationError(f"Your notes on {held[1].name} already say all of this")
+        asks = records.gaps(kind, record)
+        notes.append("Added to what you already have. Nothing there was replaced")
     payload = {
         "scope_type": "user",
         "key": note.key if note is not None else key,

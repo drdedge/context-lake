@@ -52,12 +52,20 @@ Agents and skills without an MCP client also need these ([runbook 10](10-skills-
 - `GET /agent/v1/read`
 - `GET /agent/v1/find-data`
 - `GET /agent/v1/inbox`
+- `GET /agent/v1/domain-work`
 - `POST /agent/v1/notes`
 - `POST /agent/v1/flags`
 - `POST /agent/v1/proposals`
 - `GET /agent/v1/proposals`
 - `GET /agent/v1/proposals/{proposal_id}` and `POST /agent/v1/proposals/{proposal_id}/withdraw`, if the proxy accepts
   patterns. Otherwise leave them out: `GET /agent/v1/read?id=<proposal_id>` shows the same result.
+
+The **Contribute** page needs these three ([guide](../guides/contribute.md)). Like the others,
+they refuse anyone without a token of their own:
+
+- `GET /agent/v1/contribute.txt`
+- `GET /agent/v1/librarian.txt`
+- `GET /agent/v1/skills.zip`
 
 Hosted agents need these two ([guide](../guides/hosted-agents.md)). The app accepts only agent keys (`Bearer ecla_…`) there:
 

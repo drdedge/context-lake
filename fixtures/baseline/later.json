@@ -1,0 +1,23 @@
+{
+  "about": "What is new for Riley Patel a week after the first sweep, and what an assistant writes about it with nobody there. Every name is made up.",
+  "listing": [
+    {"source": "chat", "title": "Weekly funding forecast {n}", "folder": "Desk channel", "from": "treasury@meridian.example", "from_name": "Treasury", "days_ago": [1, 8, 15]}
+  ],
+  "claude_task": [
+    {"type": "user", "message": {"role": "user", "content": "Morgan Vale wants the Project Falcon waiver, 5,000,000 due"}},
+    {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": "Looking up Project Falcon"}, {"type": "tool_use", "name": "mcp__quillbase__search", "input": {"query": "Project Falcon"}}]}},
+    {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "tool_use", "name": "Bash", "input": {"command": "ls"}}, {"type": "tool_use", "name": "mcp__ecl__search", "input": {}}]}}
+  ],
+  "codex_task": [
+    {"type": "response_item", "payload": {"type": "function_call", "name": "mcp__ledgerline__export", "arguments": "{\"deal\": \"Project Falcon\"}"}},
+    {"type": "event_msg", "payload": {"type": "mcp_tool_call_end", "invocation": {"server": "ledgerline", "tool": "export", "arguments": {"deal": "Project Falcon"}}}}
+  ],
+  "draft": {
+    "sops": [
+      {"name": "Weekly funding forecast", "summary": "Tells the cash team what each deal needs next week.", "frequency": "weekly", "outputs": [{"what": "funding forecast", "to_team": "Fund Operations"}], "basis": "Confirmed by you"},
+      {"name": "Waiver replies", "summary": "Morgan Vale asks for a covenant waiver.", "frequency": "weekly", "basis": "Seen three times"}
+    ],
+    "systems": [{"name": "Quillbase", "summary": "Where the desk looks up documents."}],
+    "data_sources": [{"name": "Cash balances", "summary": "We hold 5,000,000 at the bank.", "refresh": "daily"}]
+  }
+}
