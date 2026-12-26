@@ -84,8 +84,9 @@ async def record_pages(store: Any, principal: Principal) -> list[Entity]:
 
 
 def _link_up(record: Any, directory: Directory, org: OrgDirectory | None) -> list[str]:
-    """Point each link at the page or team it names, and say which ones are not on file yet."""
+    """Point each link at the page or team it names, and say which ones could not be."""
     missing: list[str] = []
+    notes: list[str] = []
     units = {}
     if org is not None:
         for u in org.units.values():
@@ -101,10 +102,34 @@ def _link_up(record: Any, directory: Directory, org: OrgDirectory | None) -> lis
             named_by_key = link.name.casefold() == page.canonical_key.casefold()
             link.ref, link.name = page.canonical_key, page.display_name if named_by_key else link.name
         else:
+            several, wrong = directory.named(where, link), directory.wrong_kind(where, link)
             link.ref = None
-            if link.name not in missing:
+            if several:
+                notes.append(f"{link.name} could be any of {', '.join(e.canonical_key for e in several[:5])}, so it is not linked. Send the key of the right one")
+            elif wrong is not None:
+                notes.append(f"{wrong.canonical_key} is not the kind of page that belongs there, so it is not linked")
+            elif link.name not in missing:
                 missing.append(link.name)
-    return missing
+    if missing:
+        notes.append("Not on file yet, so kept as a plain name: " + ", ".join(missing[:10]))
+    return list(dict.fromkeys(notes))
+
+
+def _nearest(org: OrgDirectory | None, principal: Principal, layer: str) -> list[str]:
+    """The unit a record is for and those above it, or for a personal record the person's own units."""
+    if layer == ME or org is None:
+        return list(principal.unit_ids)
+    out, unit = [], org.units.get(layer.removeprefix("unit:"))
+    while unit is not None:
+        out.append(unit.id)
+        unit = org.units.get(unit.parent) if unit.parent else None
+    return out
+
+
+def alike_note(alike: Iterable[Entity]) -> list[str]:
+    """What to tell someone who is about to add a page that may be on file under another name. Nothing is merged for them."""
+    found = [f"{e.display_name} ({e.canonical_key})" for e in alike]
+    return [f"This may already be on file as {' or '.join(found[:3])}. If it is, change that page instead"] if found else []
 
 
 def _keep_open_links(record: Any, directory: Directory, layer: str, wall: Any) -> list[str]:
@@ -204,15 +229,13 @@ async def plan_record(
     if secrets:
         raise ValidationError("Content check failed: " + "; ".join(dict.fromkeys(secrets)))
     pages = await readable_pages(store, principal, records.LINKED_TYPES)
-    directory = Directory(pages)
+    directory = Directory(pages, near=_nearest(org, principal, layer))
     await refuse_moving_numbers(store, principal, words, pages=pages)
     if any(maybe_moving_numbers(w) for w in words):
         notes.append(UNSURE_FIGURE)
 
     asks = records.gaps(kind, record)  # before links change a name to its page's
-    missing = _link_up(record, directory, org)
-    if missing:
-        notes.append("Not on file yet, so kept as a plain name: " + ", ".join(missing[:10]))
+    notes += _link_up(record, directory, org)
     if layer == ME:
         return await _personal_plan(store, principal, kind, record, id, notes, asks, add)
 
@@ -247,6 +270,9 @@ async def plan_record(
                 raise ValidationError(f"{same.display_name} ({same.canonical_key}) already says all of this")
             page, asks = same, records.gaps(kind, record)
             notes.append(f"Added to {same.display_name} ({same.canonical_key}), which is already on file. Nothing there was replaced")
+        elif kind in ("system", "data_source"):
+            alike = directory.like(PAGE_TYPE[kind], (record.name, *record.also_called))
+            notes += alike_note(e for e in alike if source_page is None or e.entity_id != source_page.entity_id)
         if isinstance(record, SopRecord):
             for e in at_home:
                 held = records.record_of(e)

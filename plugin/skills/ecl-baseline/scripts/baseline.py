@@ -55,6 +55,18 @@ SECRET_PATTERNS: tuple[tuple[str, str], ...] = (
     ('password assignment', '(?i)\\b(?:password|passwd|pwd)\\b\\s*[=:]\\s*[^\\s\'\\"]{3,}|\\b(?:password|passwd|pwd)\\s*[=:]\\s*[\'\\"][^\'\\"]{3,}[\'\\"]'),
     ('connection string with credentials', '(?i)\\b[a-z][a-z0-9+.-]{1,20}://[^\\s:/@]+:[^\\s@/]+@[^\\s/]+'),
     ('Context Lake API token', '\\becla?_[A-Za-z0-9_-]{16,}'),
+    ("OpenAI or Anthropic key", r"\bsk-(?=[A-Za-z0-9_-]{0,200}[a-z])(?=[A-Za-z0-9_-]{0,200}[A-Z])(?=[A-Za-z0-9_-]{0,200}\d)[A-Za-z0-9_-]{20,}"),
+    ("Slack token", r"\bxox[abeprs]-\d{6,}-[A-Za-z0-9-]{6,}|\bxapp-\d-[A-Za-z0-9-]{10,}"),
+    ("service API key", r"\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|\bnpm_[A-Za-z0-9]{36}|\bSG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}"),
+    ("Hugging Face token", r"\bhf_[A-Za-z0-9]{30,}"),
+    ("GitLab token", r"\bglpat-[A-Za-z0-9_-]{20,}"),
+    ("Google API key", r"\bAIza[A-Za-z0-9_-]{35}"),
+    ("LangSmith key", r"\blsv2_(?:pt|sk)_[A-Za-z0-9_]{20,}"),
+    ("Azure key", r"(?i)\b(?:AccountKey|SharedAccessKey)\s*=\s*[A-Za-z0-9+/]{40,}"),
+    ("AWS secret key", r"(?i)\baws_?secret_?(?:access_?)?key\b['\"]?\s*[=:]\s*['\"]?[A-Za-z0-9/+]{40}"),
+    ("API key or token assignment", r"(?i)\b(?:(?:api|access|secret|client|auth)[ _-]?(?:key|secret|token)|token|secret)\b['\"]?\s*[=:]\s*['\"]?(?=[a-z0-9]{0,200}\d[a-z]+\d)(?=[a-z0-9]{0,200}[a-z]\d+[a-z])[a-z0-9]{20,}|\b(?:client[ _-]?secret|api[ _-]?(?:key|token))\b['\"]?\s*[=:]\s*['\"]?[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"),
+    ("bearer token", r"(?i)\bauthorization\b['\"]?\s*[=:]\s*['\"]?bearer\s+[^\s'\"<$]{16,}|\bbearer\s+(?=[a-z_]{0,100}\d)[a-z0-9_]{20,}"),
+    ("password in a sentence", r"(?i)\bpassword\s+is\s+['\"]?(?:(?=[a-z]+\d)[a-z][^\s-]{7,}(?!\S)|(?=\S{0,60}\d)(?=\S{0,60}[a-z])(?=\S{0,60}[!@#$%^&*])\S{8,})"),
 )
 SENSITIVE_PATTERNS: tuple[tuple[str, str, int], ...] = (
     ('leaver', '\\b(?:resign(?:s|ed|ing|ation|ations)?|garden[- ]leave|notice period|leaver|leavers|exit interview|handed in (?:his|her|their) notice|(?:is|are|was) leaving (?:the (?:firm|company|team|desk|business))|leaves? the (?:firm|company) (?:on|at|in|next)|last (?:working )?day (?:at|with) the (?:firm|company))\\b', re.IGNORECASE),

@@ -148,6 +148,32 @@ def test_pull_writes_atomically_and_honours_etag(lake, tmp_path: Path) -> None:
     assert not list(out.parent.glob("*.tmp*"))
 
 
+def test_a_session_is_told_when_its_briefing_was_not_checked(lake, tmp_path: Path, monkeypatch, capsys) -> None:
+    out = tmp_path / "ecl" / "layers.md"
+    pull = ["pull", "--out", str(out), "--quiet"]
+    monkeypatch.setenv("ECL_TOKEN", "")
+    assert ecl_sync.main(pull) == 0
+    assert capsys.readouterr().out == ""  # nothing saved, so nothing to warn about
+
+    monkeypatch.setenv("ECL_TOKEN", "ecl_testtoken_abcdefghijklmnop")
+    assert ecl_sync.main(pull) == 0
+    assert capsys.readouterr().out == ""
+    checked = out.with_name("layers.md.checked")
+    assert checked.read_text() == ecl_sync.date.today().isoformat()
+
+    checked.write_text("2026-01-02")
+    monkeypatch.setattr(ecl_sync, "_request", lambda *a, **k: (_ for _ in ()).throw(ecl_sync.SyncError("HTTP 401 from https://x", ecl_sync._REFUSED[401])))
+    assert ecl_sync.main(pull) == 0
+    said = capsys.readouterr().out
+    assert "last checked on 2026-01-02" in said and "may have run out" in said and "https://" not in said
+    assert out.read_bytes() == b"# Layers\n"
+
+    monkeypatch.setattr(ecl_sync, "_request", lambda *a, **k: (_ for _ in ()).throw(ecl_sync.SwitchedOff()))
+    checked.unlink()
+    assert ecl_sync.main(pull) == 0
+    assert "switched the briefing off" in capsys.readouterr().out
+
+
 def test_push_posts_expected_payload(lake, tmp_path: Path, capsys) -> None:
     write_mem(tmp_path, "-proj-a", "x.md", "---\nname: alpha\ndescription: d\ntype: feedback\n---\nhello")
     write_mem(tmp_path, "-proj-a", "bad.md", "---\nname: leak\ntype: feedback\n---\ntoken ghp_" + "a" * 36)

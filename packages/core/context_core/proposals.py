@@ -29,6 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from context_core import links
 from context_core.compression import format_utc, utc_now
 from context_core.content_checks import content_reasons, find_secrets, hidden_reasons, plain_statement, statement_reasons
+from context_core.evidence import QUOTED, UNCHECKED
 from context_core.exceptions import ContextLakeError, NotFoundError, OptimisticConcurrencyError, ValidationError
 from context_core.layer_service import _store_of, decorated, org_of, versions_of
 from context_core.models import Claim, ClaimCreateInput, Principal, Provenance
@@ -36,6 +37,9 @@ from context_core.new_pages import new_page_item, page_kinds
 from context_core.org import FIRM_STEWARD_GROUP, FIRM_UNIT_ID, OrgDirectory
 from context_core.policy import wall_allows
 from context_core.promotions import most_restrictive_wall
+from context_core.record_service import alike_note
+from context_core.records import Directory
+from context_core.quotes import MAX_QUOTE, Quote, find_quote
 from context_core.versioning import (
     PROPOSED_PURPOSE,
     PlannedChange,
@@ -79,7 +83,9 @@ class ProposalItem(BaseModel):
     claim_id: str = Field(default="", max_length=128, description="For correct and retire")
     based_on: str = Field(default="", max_length=256, description="For promote and record kinds: the id of what to share one layer up")
     reason: str = Field(default="", max_length=600)
-    evidence: str = Field(default="", max_length=300, description="One plain line on where this comes from")
+    evidence: str = Field(default="", max_length=300, description="One plain line on where this comes from. Shown as your words, not checked")
+    quote: str = Field(default="", max_length=MAX_QUOTE, description="Better than evidence: the exact words on a lake page or fact that show this. The server checks them")
+    quote_from: str = Field(default="", max_length=256, description="With quote: the id or ref of that page or fact, from search or read")
     add: bool = Field(default=False, description="For record kinds: only add these fields to the record of the same name, and replace nothing")
     fields: dict[str, Any] = Field(default_factory=dict, description="Values for a record kind; page_kind for a new page; channel (fact or directive) for promote")
 
@@ -162,7 +168,7 @@ def _as_words(name: str) -> str:
 
 
 def _clean_reasons(item: ProposalItem) -> list[str]:
-    texts = [item.key, _as_words(item.key), item.title, item.text, item.reason, item.evidence, *_strings(item.fields)]
+    texts = [item.key, _as_words(item.key), item.title, item.text, item.reason, item.evidence, item.quote, item.quote_from, *_strings(item.fields)]
     personal = item.to == PERSONAL and item.kind not in ("page", "correct", "retire")
     reasons = [] if item.key == plain_statement(item.key) else ["the key must be one plain line"]
     for t in texts:
@@ -200,7 +206,7 @@ def _undecided(row: dict[str, Any]) -> None:
 def _forget(item: dict[str, Any]) -> None:
     """Keep only a label once an item is decided: the record itself is the copy that can be corrected or deleted."""
     item["label"] = _label(item)
-    for k in ("text", "title", "fields", "reason", "evidence"):
+    for k in ("text", "title", "fields", "reason", "evidence", "quote", "quote_from"):
         item.pop(k, None)
 
 
@@ -220,6 +226,10 @@ class _Plan:
     record: dict[str, Any] | None = None
     #: What the server checked about where the text comes from (teammates who hold the same note).
     context: PromotionContext | None = None
+    #: Evidence the server found in the lake.
+    quote: Quote | None = None
+    #: Where it comes from, as it is kept with the change.
+    origin: str | None = None
 
 
 def _team(org: OrgDirectory | None, principal: Principal, unit_id: str) -> str:
@@ -240,13 +250,13 @@ async def _current_claim(runtime: Any, principal: Principal, slot: str) -> Claim
     return claim if claim is not None and claim.superseded_at is None else None
 
 
-async def _plan(runtime: Any, principal: Principal, item: ProposalItem, *, slot: str, record_id: str | None) -> _Plan:
-    """The change an item stands for. ``record_id`` is what the same key saved before, if anything."""
+async def _plan(runtime: Any, principal: Principal, item: ProposalItem, *, slot: str, record_id: str | None, origin: str | None) -> _Plan:
+    """The change an item stands for. ``record_id`` is what the same key saved before, if anything, and ``origin`` its evidence."""
     kind = item.kind
     if kind in ("note", "fact", "rule", "gap") and not item.text.strip():
         raise ValidationError(f"A {kind} needs text")
     if kind in ("correct", "retire"):
-        return await _plan_correction(runtime, principal, item)
+        return await _plan_correction(runtime, principal, item, origin)
     if kind == "page":
         return await _plan_page(runtime, principal, item, record_id)
     if kind == "promote":
@@ -254,7 +264,7 @@ async def _plan(runtime: Any, principal: Principal, item: ProposalItem, *, slot:
     if kind == "note":
         return await _plan_note(runtime, principal, item, record_id)
     if kind in ("fact", "rule", "gap"):
-        return await _plan_statement(runtime, principal, item, slot, record_id)
+        return await _plan_statement(runtime, principal, item, slot, record_id, origin)
     records = _record_service()
     if records is not None and kind in records.KINDS:
         layer = "me" if item.to == PERSONAL else item.to  # which layers a record may reach is that module's rule
@@ -302,14 +312,15 @@ async def _plan_page(runtime: Any, principal: Principal, item: ProposalItem, rec
     kind = str(item.fields.get("page_kind") or "")
     if kind not in kinds:
         raise ValidationError(f"A new page needs fields.page_kind, one of: {', '.join(kinds)}")
+    readable = await store.list_entities(principal=principal, limit=None)
     change = new_page_item(
         title=item.title, summary=item.text, kind=kind, unit_id=unit_id, principal=principal, org=org_of(runtime),
-        kinds=kinds, readable=await store.list_entities(principal=principal, limit=None),
+        kinds=kinds, readable=readable,
     )
-    return _Plan(title=f"New page: {item.title}", changes=[change])
+    return _Plan(title=f"New page: {item.title}", changes=[change], notes=tuple(alike_note(Directory(readable).like(kind, [item.title]))))
 
 
-async def _plan_statement(runtime: Any, principal: Principal, item: ProposalItem, slot: str, record_id: str | None) -> _Plan:
+async def _plan_statement(runtime: Any, principal: Principal, item: ProposalItem, slot: str, record_id: str | None, origin: str | None) -> _Plan:
     """A fact, a rule or a gap: one line in the team's layer, on the team's page."""
     store, kind = _store_of(runtime), item.kind
     if item.to == PERSONAL:
@@ -329,7 +340,7 @@ async def _plan_statement(runtime: Any, principal: Principal, item: ProposalItem
         raise ValidationError("; ".join(reasons))
     saved = await _current_claim(runtime, principal, record_id) if record_id else None
     if saved is not None:
-        payload = {"claim_id": saved.claim_id, "object_value": text, "rationale": (item.reason or "Proposed again")[:400]}
+        payload = {"claim_id": saved.claim_id, "object_value": text, "evidence": origin, "rationale": (item.reason or "Proposed again")[:400]}
         change = ChangeItemInput(record_type="claim", op="claim_update", payload=payload)
         return _Plan(title=f"Update {kind}: {text[:60]}", changes=[change], unit_id=unit_id)
     unit_page = await store.get_entity_raw(f"unit:{unit_id}")
@@ -344,7 +355,7 @@ async def _plan_statement(runtime: Any, principal: Principal, item: ProposalItem
         scope_id=unit_id,
         channel="directive" if kind == "rule" else "fact",
         epistemic_status={"fact": "approved_fact", "rule": "convention", "gap": "unverified_observation"}[kind],  # type: ignore[arg-type]
-        provenance=Provenance(source_system="proposal", excerpt=(item.evidence or item.reason)[:400], promoted_by=principal.user_id),
+        provenance=Provenance(source_system="proposal", excerpt=origin, promoted_by=principal.user_id),
         wall_side=most_restrictive_wall(principal.wall_side, unit_page.wall_side),
         read_acl_groups=[f"unit:{unit_id}"],
         write_acl_groups=[f"unit:{unit_id}:stewards"],
@@ -353,7 +364,7 @@ async def _plan_statement(runtime: Any, principal: Principal, item: ProposalItem
     return _Plan(title=f"New {kind}: {text[:60]}", changes=[change], unit_id=unit_id if kind != "gap" else None)
 
 
-async def _plan_correction(runtime: Any, principal: Principal, item: ProposalItem) -> _Plan:
+async def _plan_correction(runtime: Any, principal: Principal, item: ProposalItem, origin: str | None) -> _Plan:
     claim = await _store_of(runtime).get_claim(item.claim_id, principal=principal) if item.claim_id else None
     if claim is None:
         raise NotFoundError("claim_id must name a claim the person can read")
@@ -369,7 +380,7 @@ async def _plan_correction(runtime: Any, principal: Principal, item: ProposalIte
         reasons = statement_reasons(text) if text else ["the corrected text is missing"]
         if reasons:
             raise ValidationError("; ".join(reasons))
-        payload["object_value"] = text
+        payload |= {"object_value": text, "evidence": origin}
     change = ChangeItemInput(record_type="claim", op="claim_update", payload=payload)
     verb = "Retire" if item.kind == "retire" else "Correct"
     return _Plan(title=f"{verb}: {str(claim.object_value)[:60]}", changes=[change], unit_id=claim.scope_id)
@@ -399,9 +410,42 @@ async def _plan_promotion(runtime: Any, principal: Principal, item: ProposalItem
     return _Plan(title=planned[0].title, changes=planned[0].items, unit_id=item.to, notes=notes, context=planned[0].context)
 
 
-def _why(item: ProposalItem) -> str:
+def _why(item: ProposalItem, origin: str | None) -> str:
     """The reason stored with the change: the assistant's words, then its evidence."""
-    return "\n".join(p for p in (item.reason.strip(), f"Evidence: {item.evidence.strip()}" if item.evidence.strip() else "") if p)
+    return "\n".join(p for p in (item.reason.strip(), origin or "") if p)
+
+
+def _origin(item: ProposalItem, quote: Quote | None, *, show: bool = True) -> str | None:
+    """Where an item comes from, saying whether anyone checked. The assistant's reason is not evidence.
+
+    ``show`` is False when some who will read this could not open the page the quote is from."""
+    parts = []
+    if quote is not None:
+        parts.append(f"{QUOTED}{quote.line()}" if show else "Checked against a page of the lake that not everyone who reads this can open")
+    if item.evidence.strip():
+        parts.append(f"{UNCHECKED}{item.evidence.strip()}")
+    return "\n".join(parts) or None
+
+
+async def _quoted(runtime: Any, principal: Principal, item: ProposalItem) -> Quote | None:
+    if not item.quote.strip() and not item.quote_from.strip():
+        return None
+    return await find_quote(_store_of(runtime), principal, quote=item.quote, source=item.quote_from)
+
+
+def _may_show(org: OrgDirectory | None, quote: Quote, cs: ChangeSet) -> bool:
+    """Whether the words can be kept with the change. Refused altogether if members could not open their source."""
+    change = cs.items[0]
+    own = quote.source.claim_id if isinstance(quote.source, Claim) else quote.source.entity_id
+    if own in ((change.before or {}).get("claim_id"), change.record_id):
+        raise ValidationError("Quote something other than what this item changes")
+    if change.owner_user_id is not None:
+        return True
+    rec = change.after or change.before or {}
+    groups = change.read_acl_after or (rec.get("acl") or {}).get("read_acl_groups") or []
+    if not quote.open_to(groups, change.wall_side_after or "public_side", org):
+        raise ValidationError(f"Not everyone who would read this can open {quote.id}, so it cannot be quoted here")
+    return quote.open_to_viewers(groups)
 
 
 async def _check(runtime: Any, principal: Principal, item: ProposalItem, *, slot: str, record_id: str | None) -> tuple[_Plan, ChangeSet]:
@@ -409,11 +453,19 @@ async def _check(runtime: Any, principal: Principal, item: ProposalItem, *, slot
     reasons = _clean_reasons(item)
     if reasons:
         raise ValidationError("; ".join(reasons))
-    plan = await _plan(runtime, principal, item, slot=slot, record_id=record_id)
-    with _as_assistant(item, plan):
-        shown = await _versions(runtime).preview(
-            title=plan.title, items=plan.changes, principal=principal, reason=_why(item), source=SOURCE
-        )
+    quote = await _quoted(runtime, principal, item)
+
+    async def planned(origin: str | None) -> tuple[_Plan, ChangeSet]:
+        plan = await _plan(runtime, principal, item, slot=slot, record_id=record_id, origin=origin)
+        plan.quote, plan.origin = quote, origin
+        with _as_assistant(item, plan):
+            return plan, await _versions(runtime).preview(
+                title=plan.title, items=plan.changes, principal=principal, reason=_why(item, origin), source=SOURCE
+            )
+
+    plan, shown = await planned(_origin(item, quote))
+    if quote is not None and not _may_show(org_of(runtime), quote, shown):
+        plan, shown = await planned(_origin(item, quote, show=False))
     # Words can also come from the record an item shares, so check what would be saved and not only what was sent
     hidden = [r for t in (_texts(shown)[1], *_strings(plan.record)) for r in hidden_reasons(t)]
     if hidden:
@@ -729,6 +781,7 @@ async def _open_item(runtime: Any, principal: Principal, skill: str, item: dict[
     return out | {
         "fields": plan.record if is_record else item["fields"],
         "status": "ready",
+        "proof": {"quote": plan.quote.text, "id": plan.quote.id, "title": plan.quote.page.display_name, "page": plan.quote.page.canonical_key} if plan.quote else None,
         "label": plan.title,
         "text": "" if is_record else after,
         "before": before or None,
@@ -767,7 +820,7 @@ async def read_proposal(runtime: Any, principal: Principal, proposal_id: str) ->
         "review_url": links.proposal_url(row["proposal_id"]), "items": items,
     }
     # Approving names this version, so nobody approves something other than what was on their screen
-    out["version"] = _sha([row["rev"], [{k: i.get(k) for k in ("key", "status", "text", "title", "fields", "before", "base", "readers", "next_step", "reason", "evidence")} for i in items]])
+    out["version"] = _sha([row["rev"], [{k: i.get(k) for k in ("key", "status", "text", "title", "fields", "before", "base", "readers", "next_step", "reason", "evidence", "proof")} for i in items]])
     return out
 
 
@@ -916,7 +969,7 @@ async def _submit(
         await _take_back(versions, principal, entry.get("replaces_change_set"))
         with _as_assistant(item, plan):
             cs = await versions.propose(
-                title=plan.title, items=plan.changes, principal=principal, reason=_why(item), source=SOURCE,
+                title=plan.title, items=plan.changes, principal=principal, reason=_why(item, plan.origin), source=SOURCE,
                 agent_id=skill or None, run_id=proposal_id, change_id=_change_id(proposal_id, entry["key"]),
             )
         _filed(entry, cs)

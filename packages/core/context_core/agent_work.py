@@ -214,7 +214,7 @@ def gaps_job(h: Holdings, topics: Sequence[Any], org: OrgDirectory | None) -> li
         if held is None:
             continue
         for where, link in records.refs(held[1]):
-            if directory.find(where, link) is None and not (link.ref or "").startswith("unit:") and where not in ("from_team", "to_team", "team", "followed_by"):
+            if not directory.named(where, link) and not (link.ref or "").startswith("unit:") and where not in ("from_team", "to_team", "team", "followed_by"):
                 wanted.setdefault(link.name, []).append(e)
         if asks := records.gaps(*held):
             out.append(Candidate("missing_detail", e, summary="People will ask: " + " ".join(asks[:3]), evidence=[(e, e.display_name)]))

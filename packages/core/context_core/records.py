@@ -9,7 +9,7 @@ and sharing are in ``record_service``.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from typing import Annotated, Any, Literal
 
@@ -268,22 +268,51 @@ _MEANS = {
 class Directory:
     """Finds pages by key or name among the pages one reader may see. It is given nothing else."""
 
-    def __init__(self, pages: Iterable[Entity]) -> None:
+    def __init__(self, pages: Iterable[Entity], near: Sequence[str] = ()) -> None:
+        """``near`` lists the units to prefer, nearest first, when pages of several units share a name."""
+        self._near = near
         self.pages = [e for e in pages if e.status != "archived"]
         self._by_key: dict[str, Entity] = {}
-        self._by_name: dict[tuple[str, str], Entity] = {}
+        self._titled: dict[tuple[str, str], list[Entity]] = {}
+        self._also_called: dict[tuple[str, str], list[Entity]] = {}
         for e in sorted(self.pages, key=lambda e: (e.created_at, e.entity_id)):
             self._by_key[e.canonical_key] = e
-            for name in (e.display_name, *e.aliases):
-                self._by_name.setdefault((_group(e.entity_type), name.casefold().strip()), e)
+            kind = _group(e.entity_type)
+            self._titled.setdefault((kind, e.display_name.casefold().strip()), []).append(e)
+            for name in {a.casefold().strip() for a in e.aliases}:
+                self._also_called.setdefault((kind, name), []).append(e)
 
-    def find(self, where: str, link: Ref) -> Entity | None:
+    def find(self, where: str, link: Ref, near: Sequence[str] = ()) -> Entity | None:
+        """The one page a link means, or None if there is none of the right kind or more than one of that name."""
+        named = self.named(where, link, near)
+        return named[0] if len(named) == 1 else None
+
+    def named(self, where: str, link: Ref, near: Sequence[str] = ()) -> list[Entity]:
+        """Every page the link could mean. A page's own title counts before another page's other names, and a page of a
+        unit in ``near`` before the same name elsewhere: a record shared one layer up leaves a copy of that name in each."""
+        kind = _WANTS.get(where)  # None for a link the lake itself makes, which can go to any page
         for key in (link.ref, link.name):
-            if key and key.lower() in self._by_key:
-                return self._by_key[key.lower()]
+            if key and (page := self._by_key.get(key.lower())) is not None:
+                return [page] if kind in (None, _group(page.entity_type)) else []
         if link.ref:
-            return None  # it named one page, which this reader cannot see; another of the same name is not it
-        return self._by_name.get((_WANTS.get(where, "page"), link.name.casefold()))
+            return []  # it named one page, which this reader cannot see; another of the same name is not it
+        name = (kind or "page", link.name.casefold().strip())
+        found = self._titled.get(name) or self._also_called.get(name) or []
+        if len(found) > 1:
+            for unit in near or self._near:
+                if here := [e for e in found if e.attributes.get("home_unit_id") == unit]:
+                    return here
+        return found
+
+    def wrong_kind(self, where: str, link: Ref) -> Entity | None:
+        """The page a link names by its key, when a link here cannot go to a page of that kind."""
+        page = next((p for key in (link.ref, link.name) if key and (p := self._by_key.get(key.lower())) is not None), None)
+        return page if page is not None and _WANTS.get(where) not in (None, _group(page.entity_type)) else None
+
+    def like(self, entity_type: str, names: Iterable[str]) -> list[Entity]:
+        """Pages of this kind that already go by one of these names, whatever the case or punctuation."""
+        wanted = {_letters(n) for n in names} - {""}
+        return [e for e in self.pages if e.entity_type == entity_type and not wanted.isdisjoint(map(_letters, (e.display_name, *e.aliases)))]
 
     def record_links(self) -> list[tuple[Entity, str, Entity]]:
         """(page, what the link means, page it points at) for every record."""
@@ -293,11 +322,15 @@ class Directory:
             if held is None:
                 continue
             for where, link in refs(held[1]):
-                other = self.find(where, link)
+                other = self.find(where, link, (str(page.attributes.get("home_unit_id")),))
                 if other is not None and other.entity_id != page.entity_id:
                     means = "is held in" if held[0] == "data_source" else _MEANS[where]
                     out.setdefault((page.entity_id, means, other.entity_id), (page, means, other))
         return list(out.values())
+
+
+def _letters(name: str) -> str:
+    return " ".join(re.findall(r"[^\W_]+", name.casefold()))
 
 
 _TEAM_TYPES = frozenset({"team", "business_unit", "firm"})

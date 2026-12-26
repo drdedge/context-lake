@@ -107,7 +107,7 @@ def guard_request(predicate: str, patch: ClaimUpdateInput | None = None) -> None
         raise ValidationError("Use Ask for a page to send a request")
     if patch is not None and (
         patch.epistemic_status != "revoked"
-        or any(v is not None for v in (patch.object_value, patch.valid_from, patch.valid_to, patch.is_mandatory, patch.facets))
+        or any(v is not None for v in (patch.object_value, patch.valid_from, patch.valid_to, patch.is_mandatory, patch.facets, patch.evidence))
     ):
         raise ValidationError("A request for a page is not a fact. Write the page, then close the request with Done.")
 

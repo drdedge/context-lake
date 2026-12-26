@@ -31,6 +31,7 @@ from context_core.models import Claim, Entity, Principal, WallSide
 from context_core.moving_numbers import find_moving_numbers
 from context_core.org import OrgDirectory
 from context_core.policy import wall_allows
+from context_core.quotes import MAX_QUOTE, squash as _squash
 from context_core.ports import AgentPort
 from context_core.record_service import names_a_person
 from context_core.versioning import ChangeItem, ChangeItemInput, ChangeSet, claim_slot_id
@@ -53,11 +54,7 @@ MAX_ITEMS = 10  # of one change, in a work list
 CALLS_A_MINUTE = 120
 _RUN_ID = re.compile(r"run-[0-9a-f]{16}")
 _CHANGE_ID = re.compile(r"cs-[0-9a-f]{12,20}")
-MAX_WORDS, MAX_EDIT, MAX_QUOTE, MOST_EVIDENCE = 400, 600, 300, 5
-
-
-def _squash(text: str) -> str:
-    return " ".join((text or "").split())
+MAX_WORDS, MAX_EDIT, MOST_EVIDENCE = 400, 600, 5
 
 
 def _stamp(r: Record) -> str:

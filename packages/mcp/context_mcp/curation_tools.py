@@ -8,7 +8,9 @@ A change to a shared layer first waits for the user's own approval on a signed-i
 from __future__ import annotations
 
 import os
-from itertools import chain
+import re
+from collections.abc import Sequence
+from itertools import chain, islice
 from typing import Any
 
 from context_core import curation, promotions, proposals, record_service
@@ -28,6 +30,7 @@ from context_core.org import FIRM_UNIT_ID, scope_label
 from context_core.page_refs import CONTEXT_LINES, PageText, excerpt, format_ref, markdown_text, parse_range, parse_ref, plain_text
 from context_core.versioning import claim_slot_id
 from context_core.wiki import SOURCES, predicate_label
+from context_query.text_search import page_lines
 from pydantic import ValidationError as PydanticValidationError
 
 from context_mcp.primitives import (
@@ -58,9 +61,41 @@ def _url(kind: str, ident: str) -> str:
     return web_links.inbox_url(ident)
 
 
-def _snippet(text: str, n: int = 200) -> str:
+def _snippet(text: str, n: int = 200, hits: Sequence[str] = ()) -> str:
+    """The start of a text or, for a search, the part of it that holds the most of the words that matched."""
     t = " ".join(str(text or "").split())
-    return t if len(t) <= n else t[: n - 1] + "…"
+    if len(t) <= n:
+        return t
+    at = _best_start(t, hits, n) if hits else 0
+    part = t[at : at + n - 1 - bool(at)]
+    return ("…" if at else "") + part.strip() + ("…" if at + len(part) < len(t) else "")
+
+
+_PLACES = 40  # of each word, so a long text of the same few words stays quick
+_LEAD = 50  # what is shown before the first word that matched, so it can be read in its sentence
+
+
+def _best_start(text: str, hits: Sequence[str], n: int) -> int:
+    low = text.lower()
+    places = sorted((m.start(), m.end(), h.lower()) for h in hits for m in islice(re.finditer(rf"(?<!\w){re.escape(h.lower())}", low), _PLACES))
+    places = places or sorted((at, at + len(h), h.lower()) for h in hits if (at := low.find(h.lower())) >= 0)
+    if not places or len(low) != len(text):  # a few letters change length in lower case
+        return 0
+    room = n - _LEAD - 2
+    best = max(places, key=lambda p: (len({w for s, e, w in places if s >= p[0] and e <= p[0] + room}), -p[0]))
+    if best[1] < n - 1 and len({w for _, e, w in places if e < n}) >= len({w for s, e, w in places if s >= best[0] and e <= best[0] + room}):
+        return 0  # the start already shows as much
+    start = max(0, min(best[0] - _LEAD, len(text) - n + 2))
+    return start if start == 0 else text.find(" ", start, best[0]) + 1 or start
+
+
+def _passage(entity: Any, hits: Sequence[str]) -> str:
+    """The line of a page's record that matched, when its summary holds none of the words."""
+    if not hits or any(h.lower() in entity.description.lower() for h in hits):
+        return ""
+    held = [(len({h for h in hits if h.lower() in line.lower()}), line) for line in page_lines(entity)[1:]]
+    most, line = max(held, key=lambda x: x[0], default=(0, ""))
+    return _snippet(line, hits=hits) if most else ""
 
 
 # ---------------------------------------------------------------------------
@@ -146,20 +181,22 @@ def _result(f: Any) -> dict[str, Any]:
         text = plain_text(_memory_markdown(f.memory))
         at = f.line + _NOTE_HEADING_LINES if f.line else 1
         return {
-            "id": f.memory.memory_id, "kind": "memory", "title": f.memory.key, "snippet": _snippet(text.lines[at - 1] if f.line else f.memory.content),
+            "id": f.memory.memory_id, "kind": "memory", "title": f.memory.key, "snippet": _snippet(text.lines[at - 1] if f.line else f.memory.content, hits=f.hits),
             "layer": "user", "url": _url("memory", f.memory.memory_id),
             "ref": format_ref(f.memory.memory_id, text.version, at, at), "of_lines": len(text.lines), **extra,
         }
     key = f.entity.canonical_key
     if f.kind == "page":
-        about: dict[str, Any] = {"snippet": _snippet(f.entity.description)} if f.entity.description else {}
+        about: dict[str, Any] = {"snippet": _snippet(f.entity.description, hits=f.hits)} if f.entity.description else {}
+        if passage := _passage(f.entity, f.hits):
+            about["passage"] = passage
         if names := other_names(f.entity.aliases):
             about["also_called"] = names
         return {"id": key, "kind": "page", "title": f.entity.display_name, **about, "url": _url("page", key), "ref": key, **extra}
     c = f.claim
     return {
         "id": c.claim_id, "kind": "claim", "title": f"{f.entity.display_name} · {predicate_label(c.predicate)}",
-        "snippet": _snippet(c.object_value), "layer": c.scope_type, "url": _url("claim", key), "page": key, "ref": f"{key}#{c.claim_id}", **extra,
+        "snippet": _snippet(c.object_value, hits=f.hits), "layer": c.scope_type, "url": _url("claim", key), "page": key, "ref": f"{key}#{c.claim_id}", **extra,
     }
 
 

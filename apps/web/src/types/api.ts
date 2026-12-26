@@ -912,6 +912,8 @@ export interface ProposalItemDTO {
   redline?: RedlineSegment[] | null;
   reason?: string;
   evidence?: string;
+  /** Words the lake found on the page the assistant named. */
+  proof?: { quote: string; id: string; title: string; page: string } | null;
   fields?: Record<string, unknown>;
   is_record?: boolean;
   can_edit?: boolean;

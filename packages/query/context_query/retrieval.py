@@ -9,6 +9,7 @@ from typing import Any, Sequence
 
 from context_core.compression import ensure_utc, utc_now
 from context_core.contents import is_guide
+from context_core.evidence import without_label
 from context_core.exceptions import AuthenticationError
 from context_core.graph import GraphProjectionService
 from context_core.filing import guides_under, pages_under
@@ -373,7 +374,7 @@ class LakeRetriever:
             if flt and (flt.entity_types or flt.topic_slug or flt.topics or flt.coverage_statuses) and clm.subject_id not in allowed_eids:
                 continue
             # Note: clm is already caller-sanitized by StorePort (`provenance.excerpt` and `evidence_uri` are None if redacted!)
-            searchable = f"{clm.predicate} {clm.object_value} {clm.context_purpose} {clm.provenance.source_system} {clm.provenance.excerpt or ''}"
+            searchable = f"{clm.predicate} {clm.object_value} {clm.context_purpose} {clm.provenance.source_system} {without_label(clm.provenance.excerpt)}"
             score = 0.0
             if regex.search(clm.object_value):
                 score += 6.0
@@ -395,7 +396,7 @@ class LakeRetriever:
                         display_name=f"{subj.display_name if subj else clm.subject_id} — {clm.predicate}",
                         entity_type=subj.entity_type if subj else None,
                         summary=clm.object_value,
-                        snippet=clm.provenance.excerpt or clm.object_value[:180],
+                        snippet=clm.object_value[:180],
                         score=round(score, 4),
                         wall_side=clm.acl.wall_side,
                         topics=sorted(entity_topics.get(clm.subject_id, [])),
@@ -448,7 +449,7 @@ class LakeRetriever:
                 c = f.claim
                 hits.append(SearchHit(
                     hit_type="claim", id=c.claim_id, display_name=f"{page.display_name} — {c.predicate}",
-                    summary=c.object_value, snippet=c.provenance.excerpt or c.object_value[:180],
+                    summary=c.object_value, snippet=c.object_value[:180],
                     wall_side=c.acl.wall_side, epistemic_status=c.epistemic_status,
                     has_conflict=c.epistemic_status == "disputed", evidence_redacted=c.evidence_redacted, **shared,
                 ))

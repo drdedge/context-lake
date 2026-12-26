@@ -42,6 +42,8 @@ The answer has `status: "waiting_for_you"` and a `review_url`. Nothing has been 
 
 Data sources, systems and procedures have kinds of their own: see the [technical overview](../technical-overview.md). With `add: true` your fields are added to the record of the same name and nothing there is replaced; a procedure that exists is refused. To rewrite a record, put its key in `page` and send every field.
 
+**Show where it comes from.** If words on a wiki page support the item, put them in `quote`, exactly as written, and the page's id or `ref` in `quote_from`. The server checks that they are there and shows them to the person with a link. It refuses the item if they are not, if they are on the very page or fact you are changing, if nobody has approved that fact yet, or if members who would read the change could not open that page. Quote at least ten characters. For anything outside the wiki, put one line in `evidence`. The person sees it marked as not checked.
+
 ## What the person sees
 
 - **In a chat that shows MCP Apps:** a card listing each item, with a button that opens the approval page.
@@ -62,6 +64,7 @@ When you learn something that would help the next person do <this task>, suggest
 - Write each item as one plain sentence that is true without this conversation.
 - Point to where a figure lives and who owns it. Never store a figure that keeps changing.
 - Say why in `reason`. The person reads it before deciding.
+- If a wiki page shows that you are right, copy the exact words into `quote` and give the page in `quote_from`.
 - Never include personal details, pay, health, leavers, client names under confidentiality, inside information or passwords.
 - Give the person the `review_url` and carry on. Do not say it is saved. Do not open the page or approve it for them.
 - If they declined an item, do not propose it again.

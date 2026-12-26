@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from context_core.bitemporal import is_claim_visible
+from context_core.evidence import without_label
 from context_core.models import Claim, Entity, Principal
 from sqlalchemy import and_, func, or_, select
 
@@ -79,7 +80,7 @@ class SearchReads(StoreBase):
             return []
 
         def has_all(claim_text: Sequence[str], provenance: dict[str, Any]) -> bool:
-            text = " ".join([*claim_text, provenance.get("source_system") or "", provenance.get("excerpt") or ""]).lower()
+            text = " ".join([*claim_text, provenance.get("source_system") or "", without_label(provenance.get("excerpt"))]).lower()
             return all(w in text for w in words)
 
         c = t_claims.c

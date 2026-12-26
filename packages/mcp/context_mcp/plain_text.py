@@ -37,6 +37,7 @@ def search_text(res: dict[str, Any]) -> str:
         filed = f" (topics: {', '.join(topics)})" if topics else ""
         size = f" (of {r['of_lines']} lines)" if r.get("of_lines") else ""
         said = f": {r['snippet']}" if r.get("snippet") else ""
+        said += f" … {r['passage']}" if r.get("passage") else ""
         aka = f" (also called {', '.join(r['also_called'])})" if r.get("also_called") else ""
         lines.append(f"{r['ref']}{size} [{r['kind']}] {r['title']}{aka}{filed}{only}{said}")
     lines.append(f"[{INTERNAL_ONLY}]")

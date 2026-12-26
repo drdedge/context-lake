@@ -44,6 +44,7 @@ For a librarian that works around the clock and belongs to a team, not to you, a
 ## For whoever runs the wiki
 
 - **Before you offer it to staff,** ask your data protection lead. A mailbox holds other people's data too. This runs for the person themselves and tells no one what it saw, but in the UK an impact assessment is expected before mail is monitored, and you want the difference confirmed. Tell staff what it does.
+- **Tools that record sessions,** such as Funes, copy what the lake answers. Read [the warning](../runbooks/01-claude-code-mcp.md#tools-that-record-sessions) before anyone uses one.
 - **Private side:** people there should leave deal mailboxes and folders out. What they propose stays on their side.
 - **Let three addresses through the sign-on proxy** ([runbook 07](../runbooks/07-deploy-coolify.md)).
 - **Switch it off** by switching off `contribute_guide` ([tools](tools-for-assistants.md)). That removes the instructions and the skills' download, but not the plugin's copy. To stop all proposals from assistants, switch off `changes`.

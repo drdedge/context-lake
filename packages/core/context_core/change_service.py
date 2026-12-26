@@ -15,6 +15,7 @@ from pydantic import ValidationError as PydanticValidationError
 from context_core.agents import in_reach, why_not_change
 from context_core.content_checks import find_secrets, find_sensitive, refuse_unclean
 from context_core.contents import current
+from context_core.evidence import provenance_after
 from context_core.exceptions import (
     AuthorizationError,
     NotFoundError,
@@ -174,6 +175,8 @@ def _shared_texts(item: ChangeItem) -> list[str]:
             return []
         if after.get("epistemic_status") != before.get("epistemic_status"):
             before = {}  # raising a claim's status vouches for all of it
+        elif item.op == "claim_update":  # comes from the fact's own history; new evidence is in what was sent
+            after = {k: v for k, v in after.items() if k != "provenance"}
         # What was sent as well as what will be stored: some fields only appear once it is written
         return _added(before, after) + _added(before, item.payload)
     return _added(before, after)
@@ -523,6 +526,8 @@ class ChangeSetService:
                 if payload and item["record_type"] == "claim":
                     clean = self.policy.sanitize_claim_for_principal(principal, Claim.model_validate(payload))
                     item[key] = clean.model_dump(mode="json") if clean is not None else None
+                    if clean is None or clean.evidence_redacted:
+                        item["payload"] = {k: v for k, v in item["payload"].items() if k not in ("evidence", "provenance")}
             if item["record_type"] == "topic":
                 for key in ("before", "after", *(["payload"] if item["op"] == "upsert" else [])):
                     if item.get(key):
@@ -609,6 +614,7 @@ class ChangeSetService:
                 record_id = claim_slot_id(existing)
                 before_v = self.ledger.latest_version("claim", record_id)
                 upd = {k: v for k, v in patch.model_dump(exclude_none=True).items() if k in {"object_value", "epistemic_status", "valid_from", "valid_to", "is_mandatory", "facets"}}
+                upd["provenance"] = provenance_after(existing, patch, self.ledger.list_versions("claim", record_id))
                 after = existing.model_copy(update=upd).model_dump(mode="json")
                 payload = {"claim_id": claim_id, **patch.model_dump(mode="json", exclude_none=True)}
                 before_payload = existing.model_dump(mode="json")
@@ -915,6 +921,8 @@ class ChangeSetService:
             raise ValidationError(f"Missing or invalid: {', '.join(fields)}") from None
         if principal.agent_id is not None:
             for item in prepared:
+                if item.record_type == "claim" and item.payload.get("evidence") is not None:
+                    raise AuthorizationError("Agents point at evidence in a proposal, and do not write it onto a fact")
                 if why := why_not_change(principal, item.record_type, item.before, item.after):
                     raise AuthorizationError(why)
         texts = _check_shared_content(prepared, reason)
@@ -1128,7 +1136,11 @@ class ChangeSetService:
             body = dict(p)
             claim_id = body.pop("claim_id")
             body["force_supersede"] = True
-            await store.update_claim(claim_id, ClaimUpdateInput.model_validate(body), principal=applier)
+            patch, existing = ClaimUpdateInput.model_validate(body), await store.get_claim_raw(claim_id)
+            history = self.ledger.list_versions("claim", claim_slot_id(existing)) if existing is not None else []
+            await store.update_claim(
+                claim_id, patch, principal=applier, provenance=provenance_after(existing, patch, history) if existing is not None else None
+            )
         elif rt == "memory" and op == "upsert":
             await store.upsert_memory(MemoryUpsertInput.model_validate(p), principal=author)
         elif rt == "memory" and op == "delete":

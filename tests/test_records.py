@@ -266,6 +266,46 @@ async def test_a_link_made_before_its_page_exists_joins_up_later(env: Any) -> No
     assert {"field": "source", "id": source, "name": SOURCE["name"]} in links
 
 
+async def test_a_link_goes_only_to_the_right_kind_of_page(env: Any) -> None:
+    _, client = env
+    sop = await share(client, ELENA, RACHEL, "sop", SOP, layer="team-a1")
+    for system in ({"name": "Closing system", "ref": sop}, sop):
+        r = await save(client, ELENA, "data_source", {**SOURCE, "system": system}, layer="team-a1")
+        assert r.json()["record"]["system"].get("ref") is None and any("not the kind of page" in n for n in r.json()["notes"])
+
+
+async def test_a_name_that_two_pages_share_is_left_for_a_person(env: Any) -> None:
+    _, client = env
+    first = await share(client, ELENA, RACHEL, "system", {"name": "Halden Corvane", "also_called": ["Corvane"]}, layer="team-a1")
+    named = {**SOURCE, "system": "Corvane"}
+    assert (await save(client, ELENA, "data_source", named, layer="team-a1")).json()["record"]["system"]["ref"] == first
+    r = await save(client, ELENA, "system", {"name": "Corvane Reporting", "also_called": ["corvane"]}, layer="team-a1")
+    assert any("may already be on file" in n and first in n for n in r.json()["notes"])
+    await approve(client, RACHEL, r.json()["change_set_id"])
+    second = r.json()["id"]
+    r = await save(client, ELENA, "data_source", {**named, "name": "Another pack"}, layer="team-a1")
+    assert r.json()["record"]["system"].get("ref") is None
+    assert any(first in n and second in n for n in r.json()["notes"])
+    # a page's own title counts before the other names of others
+    third = await share(client, ELENA, RACHEL, "system", {"name": "Corvane"}, layer="team-a1")
+    r = await save(client, ELENA, "data_source", {**named, "name": "A third pack"}, layer="team-a1")
+    assert r.json()["record"]["system"]["ref"] == third
+
+
+async def test_a_record_shared_one_layer_up_does_not_make_its_own_name_ambiguous(env: Any) -> None:
+    _, client = env
+    team = await share(client, ELENA, RACHEL, "system", {"name": "Halden Corvane"}, layer="team-a1")
+    r = await save(client, RACHEL, "system", None, layer="bu-a", based_on=team)
+    assert r.status_code == 202 and not any("already be on file" in n for n in r.json()["notes"]), r.text
+    for steward in (CLAIRE, RACHEL, DAVID, MARCUS):
+        if (await client.post(f"/api/v1/change-sets/{r.json()['change_set_id']}/approve", headers=steward, json={})).status_code == 200:
+            break
+    pages = (await client.get("/api/v1/records?kind=system", headers=ELENA)).text
+    assert team in pages and r.json()["id"] in pages
+    source = await save(client, ELENA, "data_source", {**SOURCE, "system": "Halden Corvane"}, layer="team-a1")
+    assert source.json()["record"]["system"]["ref"] == team
+
+
 # --- up the layers ----------------------------------------------------------
 
 

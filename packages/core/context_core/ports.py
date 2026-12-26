@@ -39,6 +39,7 @@ from context_core.models import (
     TopicPatchInput,
     WatchlistRecord,
     WatchlistUpdateInput,
+    Provenance,
 )
 from context_core.policy import PolicyEngine
 from context_core.versioning import ChangeSet, VersionRecord
@@ -219,7 +220,7 @@ class StorePort(Protocol):
     # Bitemporal Claims & N-Way Conflicts
     async def write_claim(self, payload: ClaimCreateInput, *, principal: Principal) -> ClaimWriteResult: ...
     async def update_claim(
-        self, claim_id: str, patch: ClaimUpdateInput, *, principal: Principal
+        self, claim_id: str, patch: ClaimUpdateInput, *, principal: Principal, provenance: Provenance | None = None
     ) -> ClaimWriteResult: ...
     async def get_claim(self, claim_id: str, *, principal: Principal) -> Claim | None: ...
     async def visible_claims(

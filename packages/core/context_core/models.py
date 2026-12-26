@@ -630,6 +630,8 @@ class ClaimUpdateInput(BaseModel):
     valid_to: datetime | None = None
     is_mandatory: bool | None = None
     facets: ClaimFacets | None = None
+    #: Where new words come from. Without it, a reworded fact has no evidence until someone gives some (ADR-024).
+    evidence: str | None = Field(default=None, max_length=700)
     rationale: str | None = None
     force_supersede: bool = True
     expected_data_epoch: int | None = None

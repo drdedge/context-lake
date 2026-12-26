@@ -140,6 +140,8 @@ def why_not_change(principal: Principal, record_type: str, before: Mapping[str, 
         # A page can be filed under topics without saying so itself, and an edit to its words leaves that alone
         before = {**before, "attributes": {k: v for k, v in (before.get("attributes") or {}).items() if k != "topics"}}
     changed = {k for k in {*before, *after} if before.get(k) != after.get(k)}
+    if "object_value" in changed:
+        changed.discard("provenance")  # the lake sets it aside when the words change (ADR-024); an agent cannot send any
     if not changed <= _MAY_CHANGE[record_type]:
         return "Agents can change the words of a page or fact, and nothing else about it"
     return None

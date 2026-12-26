@@ -67,8 +67,16 @@ At session start the plugin's hook runs `plugin/scripts/ecl_sync.py pull --quiet
 `plugin/hooks/hooks.json` defines both hooks and calls the copy of the sync script inside the plugin (`${CLAUDE_PLUGIN_ROOT}/scripts/ecl_sync.py`; a test keeps it identical to `scripts/ecl_sync.py`). Behaviour you can rely on:
 
 - Network timeout is 5 seconds. Any network or HTTP error, or a missing `ECL_URL` / `ECL_TOKEN`, prints a warning to stderr and exits 0. A hook never blocks or fails a session.
+- If `pull` fails and there is a saved briefing, one line in front of it tells the assistant why, and when the briefing was last checked (kept in `layers.md.checked`).
 - `pull` sends `If-None-Match` using the stored `layers.md.etag`; on `304` nothing is rewritten, otherwise the file is replaced atomically.
 - Run manually to check: `python3 plugin/scripts/ecl_sync.py push --dry-run` (no network) and `python3 plugin/scripts/ecl_sync.py pull`.
+
+### Tools that record sessions
+
+Some tools keep a searchable copy of every assistant session, such as [Funes](https://github.com/huggingface/funes). They copy what the lake answered too, into a store that has none of the lake's access rules and that keeps it after someone loses access. Some can also publish that store: Funes uploads to Hugging Face once a memory is bound to it.
+
+- People on the private side should not use such a tool on a computer where their assistant reaches the lake.
+- Anyone else should ask their security team first, keep the store on their own computer, and never bind or push it.
 
 ## 6. What gets synced
 

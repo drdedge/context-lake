@@ -306,7 +306,16 @@ export function ProposalView({ id, auth, onMutated }: ProposalViewProps) {
                     {(item.reason || item.evidence) && (
                       <p className="text-ink-secondary">
                         Your assistant says: {[item.reason, item.evidence].filter(Boolean).join(" ")}
+                        {item.evidence && <span className="text-ink-muted"> Nobody has checked where this comes from.</span>}
                       </p>
+                    )}
+                    {item.proof && (
+                      <figure className="border-l-2 border-line/[0.2] pl-3" data-testid={`proof-${item.key}`}>
+                        <blockquote className="break-words text-ink-primary">“{item.proof.quote}”</blockquote>
+                        <figcaption className="mt-0.5 text-xs text-ink-secondary">
+                          Checked: these words are on <a className="link" href={pageHref(item.proof.page)}>{item.proof.title}</a>
+                        </figcaption>
+                      </figure>
                     )}
                     {item.notes?.map((n) => (
                       <p key={n} className="text-ink-secondary">

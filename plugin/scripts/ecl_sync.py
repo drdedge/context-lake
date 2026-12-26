@@ -25,6 +25,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import date
 from pathlib import Path
 
 TIMEOUT_S = 5
@@ -47,12 +48,28 @@ SECRET_PATTERNS: tuple[tuple[str, str], ...] = (
     ),
     ("connection string with credentials", r"(?i)\b[a-z][a-z0-9+.-]{1,20}://[^\s:/@]+:[^\s@/]+@[^\s/]+"),
     ("Context Lake API token", r"\becla?_[A-Za-z0-9_-]{16,}"),
+    ("OpenAI or Anthropic key", r"\bsk-(?=[A-Za-z0-9_-]{0,200}[a-z])(?=[A-Za-z0-9_-]{0,200}[A-Z])(?=[A-Za-z0-9_-]{0,200}\d)[A-Za-z0-9_-]{20,}"),
+    ("Slack token", r"\bxox[abeprs]-\d{6,}-[A-Za-z0-9-]{6,}|\bxapp-\d-[A-Za-z0-9-]{10,}"),
+    ("service API key", r"\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}|\bnpm_[A-Za-z0-9]{36}|\bSG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}"),
+    ("Hugging Face token", r"\bhf_[A-Za-z0-9]{30,}"),
+    ("GitLab token", r"\bglpat-[A-Za-z0-9_-]{20,}"),
+    ("Google API key", r"\bAIza[A-Za-z0-9_-]{35}"),
+    ("LangSmith key", r"\blsv2_(?:pt|sk)_[A-Za-z0-9_]{20,}"),
+    ("Azure key", r"(?i)\b(?:AccountKey|SharedAccessKey)\s*=\s*[A-Za-z0-9+/]{40,}"),
+    ("AWS secret key", r"(?i)\baws_?secret_?(?:access_?)?key\b['\"]?\s*[=:]\s*['\"]?[A-Za-z0-9/+]{40}"),
+    ("API key or token assignment", r"(?i)\b(?:(?:api|access|secret|client|auth)[ _-]?(?:key|secret|token)|token|secret)\b['\"]?\s*[=:]\s*['\"]?(?=[a-z0-9]{0,200}\d[a-z]+\d)(?=[a-z0-9]{0,200}[a-z]\d+[a-z])[a-z0-9]{20,}|\b(?:client[ _-]?secret|api[ _-]?(?:key|token))\b['\"]?\s*[=:]\s*['\"]?[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"),
+    ("bearer token", r"(?i)\bauthorization\b['\"]?\s*[=:]\s*['\"]?bearer\s+[^\s'\"<$]{16,}|\bbearer\s+(?=[a-z_]{0,100}\d)[a-z0-9_]{20,}"),
+    ("password in a sentence", r"(?i)\bpassword\s+is\s+['\"]?(?:(?=[a-z]+\d)[a-z][^\s-]{7,}(?!\S)|(?=\S{0,60}\d)(?=\S{0,60}[a-z])(?=\S{0,60}[!@#$%^&*])\S{8,})"),
 )
 _COMPILED = tuple((label, re.compile(rx)) for label, rx in SECRET_PATTERNS)
 
 
 class SyncError(Exception):
-    pass
+    """``why`` is the reason in words for a session: no address and no token."""
+
+    def __init__(self, message: str, why: str = "the lake could not be reached") -> None:
+        super().__init__(message)
+        self.why = why
 
 
 class SwitchedOff(Exception):
@@ -76,12 +93,18 @@ def _config() -> tuple[str, str]:
     url = os.environ.get("ECL_URL", "").strip().rstrip("/")
     token = os.environ.get("ECL_TOKEN", "").strip()
     if not url or not token:
-        raise SyncError("ECL_URL and ECL_TOKEN must both be set; skipping")
+        raise SyncError("ECL_URL and ECL_TOKEN must both be set; skipping", "ECL_URL and ECL_TOKEN are not both set")
     parsed = urllib.parse.urlsplit(url)
     local = parsed.hostname in ("localhost", "127.0.0.1", "::1")
     if parsed.scheme != "https" and not (parsed.scheme == "http" and local):
-        raise SyncError("ECL_URL must use https (plain http is allowed only for localhost); skipping")
+        raise SyncError("ECL_URL must use https (plain http is allowed only for localhost); skipping", "ECL_URL is not an https address")
     return url, token
+
+
+_REFUSED = {
+    401: "the lake did not accept the user's access token, which may have run out",
+    403: "the lake refused access to this user",
+}
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -106,12 +129,44 @@ def _request(url: str, token: str, *, data: bytes | None = None, headers: dict[s
             return exc
         if exc.code == 403 and b"tool_switched_off" in (exc.read(2000) if exc.fp else b""):
             raise SwitchedOff from exc
-        raise SyncError(f"HTTP {exc.code} from {url}") from exc
+        raise SyncError(f"HTTP {exc.code} from {url}", _REFUSED.get(exc.code, f"the lake answered with error {exc.code}")) from exc
     except (urllib.error.URLError, OSError, ValueError) as exc:
         raise SyncError(f"cannot reach {url}: {getattr(exc, 'reason', exc)}") from exc
 
 
 # ---------------------------------------------------------------- pull
+
+
+def _checked_file(out: Path) -> Path:
+    return out.with_name(out.name + ".checked")
+
+
+def _note_check(out: Path) -> None:
+    """Remember when the lake last confirmed the saved briefing. An unchanged one is not written again."""
+    try:
+        _atomic_write(_checked_file(out), date.today().isoformat().encode("ascii"))
+    except OSError as exc:  # the briefing itself is fine
+        warn(f"could not record the date: {exc}")
+
+
+def say_if_old(out: Path, why: str) -> None:
+    """Tell the session that the briefing it is about to read was not checked today.
+
+    A start hook prints the saved copy after this script, and what it prints is all the assistant sees: stderr is not.
+    """
+    if not out.exists():
+        return
+    try:
+        day = date.fromisoformat(_checked_file(out).read_text(encoding="ascii").strip())
+        if day > date.today():
+            raise ValueError("a date to come")
+        when = f"was last checked on {day.isoformat()}"
+    except (OSError, ValueError):
+        when = f"was saved on {date.fromtimestamp(out.stat().st_mtime).isoformat()}"
+    print(
+        f"NOTE: The briefing below may be out of date. It {when}, and could not be checked now because {why}. "
+        "Rules marked [MANDATORY] still apply. Tell the user once, and check anything important with them.\n"
+    )
 
 
 def pull(out: Path, quiet: bool = False) -> str:
@@ -124,6 +179,7 @@ def pull(out: Path, quiet: bool = False) -> str:
             headers["If-None-Match"] = etag
     resp = _request(f"{base}/agent/v1/layers.md", token, headers=headers)
     if getattr(resp, "status", None) == 304 or getattr(resp, "code", None) == 304:
+        _note_check(out)
         return "unchanged"
     body = resp.read()
     etag = resp.headers.get("ETag", "")
@@ -133,6 +189,7 @@ def pull(out: Path, quiet: bool = False) -> str:
         _atomic_write(etag_file, etag.encode("utf-8"))
     elif etag_file.exists():
         etag_file.unlink()
+    _note_check(out)
     return "updated"
 
 
@@ -331,9 +388,10 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--origin", default="claude-code", choices=("claude-code", "codex"))
     q.add_argument("--quiet", action="store_true")
     args = ap.parse_args(argv)
+    out = Path(getattr(args, "out", "")).expanduser()
     try:
         if args.cmd == "pull":
-            msg = f"layers: {pull(Path(args.out).expanduser(), args.quiet)}"
+            msg = f"layers: {pull(out, args.quiet)}"
         else:
             types = {t.strip() for t in args.types.split(",") if t.strip()}
             msg = push(
@@ -347,11 +405,17 @@ def main(argv: list[str] | None = None) -> int:
         if not args.quiet:
             print(msg)
     except SwitchedOff:  # the firm's choice, so nothing to warn about in every session
+        if args.cmd == "pull":
+            say_if_old(out, "your firm has switched the briefing off")
         if not args.quiet:
             print(f"{args.cmd}: your firm has switched this off, so nothing was sent or fetched")
     except SyncError as exc:
+        if args.cmd == "pull":
+            say_if_old(out, exc.why)
         warn(str(exc))
     except Exception as exc:  # never block a session
+        if args.cmd == "pull":
+            say_if_old(out, "the update failed")
         warn(f"unexpected error: {type(exc).__name__}: {exc}")
     return 0
 

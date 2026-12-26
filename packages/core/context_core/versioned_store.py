@@ -16,6 +16,7 @@ from contextvars import ContextVar
 from typing import Any, Awaitable, Callable
 
 from context_core.content_checks import find_secrets, refuse_unclean
+from context_core.evidence import provenance_after
 from context_core.exceptions import NotFoundError, ValidationError
 from context_core.filing import end_topic_viewing, open_topics
 from context_core.models import (
@@ -34,6 +35,7 @@ from context_core.models import (
     TopicPatchInput,
     WatchlistRecord,
     WatchlistUpdateInput,
+    Provenance,
 )
 from context_core.new_pages import guard_request
 from context_core.versioning import (
@@ -354,7 +356,7 @@ class VersionedStore:
         return result
 
     async def update_claim(
-        self, claim_id: str, patch: ClaimUpdateInput, *, principal: Principal
+        self, claim_id: str, patch: ClaimUpdateInput, *, principal: Principal, provenance: Provenance | None = None
     ) -> ClaimWriteResult:
         existing = await self._inner.get_claim_raw(claim_id)
         if existing is not None and self._inner.policy.can_read_claim(await self._inner.effective_principal(principal), existing):
@@ -373,7 +375,9 @@ class VersionedStore:
                                            payload={"claim_id": claim_id, **patch.model_dump(mode="json", exclude_none=True, exclude={"expected_data_epoch"})})],
                     principal=principal,
                 )
-        result = await self._inner.update_claim(claim_id, patch, principal=principal)
+        if provenance is None and existing is not None:
+            provenance = provenance_after(existing, patch, self._ledger.list_versions("claim", claim_slot_id(existing)))
+        result = await self._inner.update_claim(claim_id, patch, principal=principal, provenance=provenance)
         self._record_claim(await self._raw_claim(result.claim), author=principal, op="update")
         self._record_new_terms(author=principal)
         return result

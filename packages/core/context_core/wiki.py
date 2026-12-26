@@ -488,7 +488,7 @@ def _page_link(directory: records.Directory) -> records.Show:
 
 def record_sections(entity: Entity, visible: Sequence[Entity]) -> list[PageSection]:
     """What the record on a page says, then what uses it, from the pages this reader may open."""
-    directory = records.Directory(visible)
+    directory = records.Directory(visible, near=(str(entity.attributes.get("home_unit_id")),))
     show = _page_link(directory)
     out: list[PageSection] = []
 

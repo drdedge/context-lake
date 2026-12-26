@@ -66,7 +66,7 @@ If this assistant cannot schedule tasks, say so and suggest a reminder. If the l
 
 ## On a schedule, with nobody there
 
-- Do steps 1 to 3 only for what the lake itself can settle: a dead link whose words name one existing page, or a repeated fact. Propose at most five such items, with the page that proves each one in `evidence`.
+- Do steps 1 to 3 only for what the lake itself can settle: a dead link whose words name one existing page, or a repeated fact. Propose at most five such items, and prove each one: the exact words in `quote` and the page they are on in `quote_from`. The lake checks that they are there. It has to be another page or fact than the one you change.
 - Never answer a question, choose between two facts that disagree, or write a new page.
 - End with one line: how many proposals wait, the link, and how many questions are ready for the next time you talk.
 

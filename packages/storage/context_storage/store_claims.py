@@ -10,6 +10,7 @@ from typing import Any, Sequence
 
 from context_core.bitemporal import claims_conflict, is_claim_visible, windows_overlap
 from context_core.compression import ensure_utc, format_utc, utc_now
+from context_core.evidence import provenance_after
 from context_core.exceptions import (
     AuthenticationError,
     NotFoundError,
@@ -315,8 +316,9 @@ class ClaimRecords(StoreBase):
         )
 
     async def update_claim(
-        self, claim_id: str, patch: ClaimUpdateInput, *, principal: Principal
+        self, claim_id: str, patch: ClaimUpdateInput, *, principal: Principal, provenance: Provenance | None = None
     ) -> ClaimWriteResult:
+        """``provenance`` is what the caller worked out from the fact's history. Without it, the patch alone decides."""
         await self._ensure_init()
         eff = await self.effective_principal(principal)
         if eff.revoked:
@@ -360,6 +362,7 @@ class ClaimRecords(StoreBase):
                     deep=True,
                     update={
                         "claim_id": new_claim_id,
+                        "provenance": provenance or provenance_after(existing, patch),
                         "object_value": patch.object_value if patch.object_value is not None else existing.object_value,
                         "epistemic_status": new_status,
                         "valid_from": ensure_utc(patch.valid_from) if patch.valid_from is not None else existing.valid_from,
@@ -720,6 +723,7 @@ class ClaimRecords(StoreBase):
                                 if resolution.replacement_object_value is not None
                                 else winning_base.object_value
                             ),
+                            "provenance": provenance_after(winning_base, ClaimUpdateInput(object_value=resolution.replacement_object_value)),
                             "epistemic_status": "approved_fact",
                             "valid_from": (
                                 ensure_utc(resolution.valid_from)

@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import re
 import shutil
 import subprocess
 import threading
@@ -34,7 +33,7 @@ from typing import Any, Literal
 
 from context_core.exceptions import ContextLakeError, ValidationError
 from context_core.models import Claim, Entity, MemoryRecord, Principal, Topic
-from context_core.records import search_text
+from context_core.records import record_of, search_text, texts
 from context_core.wiki import predicate_label
 
 from context_query.query_words import Query, parse
@@ -108,12 +107,28 @@ class Found:
     matched: tuple[str, ...] = ()  # for a partial match, the words of the query it has
     topics: tuple[str, ...] = ()  # topics the query names that the page is filed under
     named: bool = False  # the query says the page's name
+    hits: tuple[str, ...] = ()  # the words that matched, as they are written there
     order: tuple[Any, ...] = ()
 
 
 def _record_words(entity: Any) -> str:
     raw = entity.attributes_json
     return search_text(json.loads(raw)) if raw and '"record"' in raw else ""
+
+
+_HITS_KEPT = 12
+
+
+def page_lines(entity: Entity) -> list[str]:
+    """What a page itself says, its summary first: then the lines of its record, if it holds one."""
+    held = record_of(entity)
+    return [entity.description, *(texts(held[1]) if held else ())]
+
+
+def _shown_text(f: Found) -> str:
+    if f.kind == "memory":
+        return f.memory.content  # type: ignore[union-attr]
+    return str(f.claim.object_value) if f.claim is not None else "\n".join(page_lines(f.entity))  # type: ignore[arg-type]
 
 
 def _one_line(text: str) -> str:
@@ -312,7 +327,31 @@ class TextSearch:
             found.sort(key=lambda f: f.order)
         else:
             found.sort(key=lambda f: (-f.score, ORDER[f.kind], f.id))
-        return found[:limit], len(found) > limit
+        shown = await asyncio.to_thread(self._with_hits, found[:limit], query, match, ignore_case, words)
+        return shown, len(found) > limit
+
+    @staticmethod
+    def _with_hits(found: list[Found], query: str, match: Match, ignore_case: bool, words: Query | None) -> list[Found]:
+        """Each match with the words that matched, looked for in the text the store has just returned to the caller.
+
+        ripgrep does the looking, so a caller's pattern runs here in linear time too.
+        """
+        if not found:
+            return found
+        lines = [_one_line(_shown_text(f)) for f in found]
+        hits: dict[int, dict[str, None]] = defaultdict(dict)
+        if words is not None:
+            for n, hit in _ripgrep([*_EACH_MATCH, "--ignore-case", "-e", words.pattern], _encode(lines)):
+                if len(hits[n]) < _HITS_KEPT:
+                    hits[n][hit] = None
+        else:
+            args = ["--column", *(["--fixed-strings"] if match == "exact" else []), *(["--ignore-case"] if ignore_case else [])]
+            for n, said in _ripgrep([*_LINES_ONLY, *args, "-e", query], _encode(lines)):
+                at = int(said.partition(":")[0]) - 1  # in bytes, where the first match starts
+                start = lines[n - 1].encode("utf-8", "replace")[at:].decode("utf-8", "ignore")[:40]
+                if start.strip():
+                    hits[n][start] = None
+        return [replace(f, hits=tuple(hits[n])) if n in hits else f for n, f in enumerate(found, 1)]
 
     async def lookup(
         self, query: str, *, words: Query | None, principal: Principal, limit: int, within: set[str] | None = None
