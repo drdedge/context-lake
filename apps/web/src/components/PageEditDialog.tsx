@@ -56,22 +56,22 @@ export function PageEditDialog({ auth, page, steward, onSaved, onClose }: PageEd
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && !changed && onClose()}>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && !changed && onClose()}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Edit page"
         data-testid="page-edit-dialog"
-        className="flex max-h-[88vh] w-full max-w-3xl flex-col rounded-lg border border-line/[0.12] bg-obsidian-canvas shadow-2xl"
+        className="flex max-h-[88vh] w-full max-w-3xl flex-col rounded-lg border border-line/[0.14] bg-obsidian-canvas shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-line/[0.1] px-5 py-3.5">
-          <h2 className="text-base font-semibold text-ink-strong">Edit {page.display_name}</h2>
-          <button type="button" aria-label="Close" onClick={onClose} className="rounded p-1 text-ink-muted hover:bg-line/[0.08] hover:text-ink-strong">
+        <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b pl-4 pr-2">
+          <h2 className="min-w-0 truncate text-sm font-semibold text-ink-strong">Edit {page.display_name}</h2>
+          <button type="button" aria-label="Close" onClick={onClose} className="btn-icon">
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
         {sent ? (
-          <div role="status" className="space-y-4 p-5 text-[13px]">
+          <div role="status" className="space-y-4 p-4 text-[13px]">
             <p className="text-ink-primary">
               {sent.can_approve ? "This is waiting in your " : "Sent to a steward. The page changes once they approve it. You can follow it in your "}
               <a href={inboxHref(sent.change_id)} onClick={onClose} className="link">
@@ -85,7 +85,7 @@ export function PageEditDialog({ auth, page, steward, onSaved, onClose }: PageEd
           </div>
         ) : (
           <>
-            <div className="overflow-y-auto p-5 text-[13px]">
+            <div className="overflow-y-auto p-4 text-[13px]">
               <RecordEditor id="page" fields={fields} specs={record ? sharedFieldsOf(record.kind) : [{ key: "summary", label: "Summary", shape: "text" }]} onChange={setFields} />
               <div className="mt-3 grid gap-x-4 gap-y-1 border-t border-line/[0.1] pt-4 sm:grid-cols-[9rem_1fr]">
                 <label htmlFor="page-reason" className="pt-1.5 text-ink-secondary">
@@ -94,18 +94,18 @@ export function PageEditDialog({ auth, page, steward, onSaved, onClose }: PageEd
                 <input id="page-reason" className="field w-full" placeholder={steward ? "Optional. Kept in the history." : "Optional. The steward sees it."} value={reason} onChange={(e) => setReason(e.target.value)} />
               </div>
             </div>
-            <div className="border-t border-line/[0.1] px-5 py-3.5 text-[13px]">
+            <div className="border-t px-4 py-3 text-[13px]">
               {error && (
-                <div role="alert" className="mb-3 rounded-md border border-diag-conflict/40 bg-tint-conflict px-3 py-2 text-diag-conflict-soft">
+                <div role="alert" className="mb-3 notice notice-bad">
                   {error}
                 </div>
               )}
-              <div className="flex gap-2">
-                <button type="button" disabled={busy || !changed} onClick={() => void save()} data-testid="page-edit-save" className="btn btn-primary">
-                  {steward ? (busy ? "Saving…" : "Save") : busy ? "Sending…" : "Send"}
-                </button>
+              <div className="flex justify-end gap-2">
                 <button type="button" onClick={onClose} className="btn btn-secondary">
                   Cancel
+                </button>
+                <button type="button" disabled={busy || !changed} onClick={() => void save()} data-testid="page-edit-save" className="btn btn-primary">
+                  {steward ? (busy ? "Saving…" : "Save") : busy ? "Sending…" : "Send"}
                 </button>
               </div>
             </div>

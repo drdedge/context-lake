@@ -26,7 +26,7 @@ import {
   pluralize,
 } from "../utils/platform";
 import { canSuggest } from "../utils/access";
-import { TONE_CLASS, formatAmount, formatPeriod, humanize, humanizeInline, statusLabel, statusTone } from "../utils/labels";
+import { TONE_CLASS, formatAmount, formatPeriod, humanize, humanizeInline, statusLabel, typeLabel, statusTone } from "../utils/labels";
 
 export type DrawerTab = "facts" | "history";
 
@@ -276,7 +276,7 @@ export function InspectorDrawer({
       return (
         <div
           data-testid="redacted-evidence-stub"
-          className="mt-1.5 flex items-center justify-between gap-2 rounded border border-line/[0.1] bg-obsidian-canvas px-2 py-1 text-xs text-ink-secondary"
+          className="mt-1 flex items-center justify-between gap-2 text-xs text-ink-secondary"
         >
           <span className="flex items-center gap-1.5 font-medium text-ink-primary">
             <Lock className="h-3 w-3 shrink-0 text-ink-muted" />
@@ -298,15 +298,15 @@ export function InspectorDrawer({
     }
 
     return (
-      <div className="mt-1.5 rounded border border-line/[0.06] bg-obsidian-canvas px-2 py-1 text-xs">
+      <div className="mt-1 text-xs">
         {claim.provenance.excerpt && (
           <div className="mt-0.5 line-clamp-2 text-ink-secondary">
             {claim.provenance.excerpt}
           </div>
         )}
         {claim.provenance.evidence_uri && (
-          <details className="mt-0.5">
-            <summary className="cursor-pointer text-ink-muted hover:text-ink-strong">Where this came from</summary>
+          <details className="disclosure mt-0.5">
+            <summary>Where this came from</summary>
             <p className="mt-0.5 break-all text-ink-secondary">
               {claim.provenance.evidence_uri}
               {claim.provenance.span_locator ? ` · ${claim.provenance.span_locator}` : ""}
@@ -333,10 +333,10 @@ export function InspectorDrawer({
     <aside
       aria-label="Edit and history"
       data-testid="inspector-drawer"
-      className="flex w-[420px] shrink-0 flex-col border-l border-line/[0.08] bg-obsidian-surface xl:w-[460px]"
+      className="flex w-full shrink-0 flex-col border-l bg-obsidian-canvas md:w-[420px] xl:w-[440px]"
     >
       {/* Inspector Header */}
-      <div className="flex items-start justify-between gap-2 border-b border-line/[0.08] px-4 py-3">
+      <div className="flex min-h-12 items-center justify-between gap-2 border-b py-2 pl-4 pr-2">
         <div className="min-w-0">
           {detail ? (
             <>
@@ -359,13 +359,13 @@ export function InspectorDrawer({
           aria-label="Close"
           data-testid="inspector-close"
           onClick={onClose}
-          className="rounded p-1 text-ink-muted hover:bg-line/[0.06] hover:text-ink-strong"
+          className="btn-icon"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <div role="tablist" aria-label="Edit and history" className="flex gap-4 border-b border-line/[0.1] px-4">
+      <div role="tablist" aria-label="Edit and history" className="flex gap-4 border-b px-4">
         {(["facts", "history"] as const).map((t) => (
           <button
             key={t}
@@ -376,8 +376,8 @@ export function InspectorDrawer({
             aria-controls="drawer-panel"
             data-testid={`drawer-tab-${t}`}
             onClick={() => setTab(t)}
-            className={`-mb-px border-b-2 py-2 text-[13px] font-medium ${
-              tab === t ? "border-accent text-accent" : "border-transparent text-ink-secondary hover:text-ink-strong"
+            className={`-mb-px h-9 border-b-2 text-[13px] font-medium ${
+              tab === t ? "border-accent text-ink-strong" : "border-transparent text-ink-secondary hover:text-ink-strong"
             }`}
           >
             {t === "facts" ? "Facts" : "History"}
@@ -409,15 +409,15 @@ export function InspectorDrawer({
         )}
 
         {error && (
-          <div className="rounded-md border border-line/[0.08] bg-obsidian-elevated px-3 py-4 text-center text-ink-secondary">
+          <div className="text-ink-secondary">
             {error}
           </div>
         )}
 
         {loading && !detail && (
           <div className="space-y-3">
-            <div className="h-16 animate-pulse rounded-lg bg-obsidian-elevated" />
-            <div className="h-28 animate-pulse rounded-lg bg-obsidian-elevated" />
+            <div className="h-16 animate-pulse rounded bg-obsidian-elevated" />
+            <div className="h-28 animate-pulse rounded bg-obsidian-elevated" />
           </div>
         )}
 
@@ -435,7 +435,7 @@ export function InspectorDrawer({
                   key={conflict.conflict_set_id}
                   data-testid={`conflict-card-${conflict.conflict_set_id}`}
                   aria-label="Sources disagree"
-                  className="rounded-lg border border-diag-conflict/35 bg-obsidian-elevated p-3"
+                  className="border-b pb-4"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 font-medium text-diag-conflict-soft">
@@ -444,13 +444,13 @@ export function InspectorDrawer({
                         {claims.length} sources disagree: {humanizeInline(conflict.predicate)}
                       </span>
                     </div>
-                    <span className="rounded border border-line/[0.08] bg-obsidian-surface px-1.5 py-0.5 text-xs text-ink-secondary">
-                      {humanize(conflict.context_purpose)}
+                    <span className="text-xs text-ink-secondary">
+                      {typeLabel(conflict.context_purpose)}
                     </span>
                   </div>
 
                   {/* Competing sources side-by-side */}
-                  <div className="mt-2.5 space-y-2">
+                  <div className="mt-2 divide-y divide-line/[0.08] rounded-md border">
                     {claims.map((claim) => {
                       const picked =
                         selectedWinClaim[conflict.conflict_set_id] ===
@@ -462,10 +462,10 @@ export function InspectorDrawer({
                         <div
                           key={claim.claim_id}
                           data-testid={`conflict-claim-${claim.claim_id}`}
-                          className={`rounded-md border p-2.5 transition-colors ${
+                          className={`px-3 py-2 transition-colors ${
                             picked && isSteward
-                              ? "border-line/[0.3] bg-obsidian-surface"
-                              : "border-line/[0.08] bg-obsidian-surface/70"
+                              ? "bg-tint-accent"
+                              : ""
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2">
@@ -481,25 +481,19 @@ export function InspectorDrawer({
                                       [conflict.conflict_set_id]: claim.claim_id,
                                     }))
                                   }
-                                  className="accent-ink-strong"
+                                  className="accent-[rgb(var(--c-accent))]"
                                 />
                               )}
-                              <span className="text-sm font-semibold tabular-nums text-ink-strong">
+                              <span className="font-semibold text-ink-strong">
                                 {claim.object_value}
                               </span>
                             </label>
-                            <span
-                              className={`shrink-0 rounded px-1.5 py-0.5 text-xs ${
-                                isApproved
-                                  ? "bg-tint-approved text-diag-approved"
-                                  : "bg-tint-conflict text-diag-conflict-soft"
-                              }`}
-                            >
+                            <span className={`tag ${isApproved ? "tag-ok" : "tag-bad"}`}>
                               {statusLabel(claim.epistemic_status)}
                             </span>
                           </div>
 
-                          <div className="mt-1 flex items-center justify-between text-xs text-ink-muted">
+                          <div className="mt-0.5 flex items-center justify-between text-xs text-ink-secondary">
                             <span>{humanize(claim.provenance?.source_system ?? "")}</span>
                             <span className="tabular-nums">
                               {formatPeriod(claim.valid_from, claim.valid_to)}
@@ -515,11 +509,11 @@ export function InspectorDrawer({
                   {/* Skill Bindings & Blast Radius Preview */}
                   <div
                     data-testid="blast-radius-panel"
-                    className="mt-2.5 rounded-md border border-line/[0.08] bg-obsidian-canvas p-2.5"
+                    className="mt-3"
                   >
-                    <div className="flex items-center justify-between text-xs font-medium text-diag-downstream-soft">
+                    <div className="flex items-center justify-between text-xs font-medium text-ink-primary">
                       <span className="flex items-center gap-1">
-                        <ShieldAlert className="h-3 w-3" />
+                        <ShieldAlert className="h-3.5 w-3.5 text-diag-downstream-soft" />
                         What relies on this
                       </span>
                       <span className="tabular-nums text-ink-secondary">
@@ -535,7 +529,7 @@ export function InspectorDrawer({
                             key={b.binding_id}
                             type="button"
                             onClick={() => onSelectEntity(b.skill_entity_id)}
-                            className="rounded border border-line/[0.08] bg-obsidian-elevated px-1.5 py-0.5 text-xs text-ink-primary hover:border-line/[0.2]"
+                            className="chip"
                           >
                             {b.skill_name || b.skill_canonical_key || b.skill_entity_id}
                           </button>
@@ -544,7 +538,7 @@ export function InspectorDrawer({
                     )}
 
                     {impactLayers && (
-                      <div className="mt-1.5 flex flex-wrap gap-3 text-xs tabular-nums text-ink-muted">
+                      <div className="mt-1.5 flex flex-wrap gap-3 text-xs tabular-nums text-ink-secondary">
                         <span>{pluralize(impactLayers.funds.length, "fund")}</span>
                         <span>{pluralize(impactLayers.positions.length, "position")}</span>
                         <span>{pluralize(impactLayers.clients_opportunities.length, "client or deal", "clients and deals")}</span>
@@ -568,14 +562,14 @@ export function InspectorDrawer({
                         placeholder="Why is this the right one?"
                         aria-label="Reason for your decision"
                         data-testid="resolve-rationale-input"
-                        className="w-full rounded border border-line/[0.12] bg-obsidian-canvas px-2.5 py-1.5 text-xs text-ink-strong placeholder-ink-muted"
+                        className="field w-full"
                       />
                       <button
                         type="button"
                         data-testid="resolve-conflict-btn"
                         disabled={resolvingId === conflict.conflict_set_id}
                         onClick={() => handleResolveConflict(conflict)}
-                        className="flex w-full items-center justify-center gap-1.5 rounded-md bg-accent py-1.5 text-xs font-medium text-accent-ink hover:bg-accent-hover disabled:opacity-50"
+                        className="btn btn-primary"
                       >
                         <Check className="h-3.5 w-3.5" />
                         <span>
@@ -595,12 +589,12 @@ export function InspectorDrawer({
                             onChange={(e) => setProposalValue(e.target.value)}
                             placeholder="The correct value"
                             aria-label="Correct value"
-                            className="flex-1 rounded border border-line/[0.12] bg-obsidian-canvas px-2 py-1 text-xs text-ink-strong placeholder-ink-muted"
+                            className="field min-w-0 flex-1"
                           />
                           <button
                             type="button"
                             onClick={() => handleProposeCorrection(conflict)}
-                            className="rounded bg-accent px-2.5 py-1 text-xs font-medium text-accent-ink"
+                            className="btn btn-primary"
                           >
                             Send
                           </button>
@@ -612,7 +606,7 @@ export function InspectorDrawer({
                           onClick={() =>
                             setProposingConflictId(conflict.conflict_set_id)
                           }
-                          className="w-full rounded-md border border-line/[0.12] bg-obsidian-surface py-1.5 text-xs font-medium text-ink-primary hover:border-line/[0.24]"
+                          className="btn btn-secondary"
                         >
                           Suggest a correction
                         </button>
@@ -624,7 +618,7 @@ export function InspectorDrawer({
             })}
 
             {/* Identity: Description, Aliases, Crosswalk Identifiers, Lineage */}
-            <section className="space-y-2.5 border-b border-line/[0.08] pb-3.5">
+            <section className="space-y-3 border-b pb-4">
               {detail.entity.description && (
                 <p className="leading-relaxed text-ink-secondary">
                   {detail.entity.description}
@@ -632,33 +626,24 @@ export function InspectorDrawer({
               )}
 
               {detail.entity.aliases.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {detail.entity.aliases.map((alias) => (
-                    <span
-                      key={alias}
-                      className="rounded border border-line/[0.08] bg-obsidian-elevated px-1.5 py-0.5 text-xs text-ink-secondary"
-                    >
-                      {alias}
-                    </span>
-                  ))}
-                </div>
+                <p className="text-ink-secondary">Also called: {detail.entity.aliases.join(", ")}</p>
               )}
 
               {detail.identifiers.length > 0 && (
                 <div>
-                  <h3 className="mb-1.5 text-xs font-medium text-ink-secondary">
+                  <h3 className="mb-1 text-xs font-medium text-ink-secondary">
                     Reference codes
                   </h3>
                   <div className="space-y-1">
                     {detail.identifiers.map((id, i) => (
                       <div
                         key={id.identifier_id || `${id.scheme}-${id.identifier_value}-${i}`}
-                        className="flex items-center justify-between rounded bg-obsidian-canvas px-2 py-1 text-xs"
+                        className="flex min-h-6 items-center justify-between gap-3"
                       >
                         <span className="text-ink-muted">
-                          {humanize(id.scheme)}
+                          {id.scheme.length <= 5 && !id.scheme.includes("_") ? id.scheme.toUpperCase() : humanize(id.scheme)}
                         </span>
-                        <span className="tabular-nums text-ink-strong">
+                        <span className="text-ink-strong">
                           {id.identifier_value}
                         </span>
                       </div>
@@ -677,10 +662,10 @@ export function InspectorDrawer({
                     {detail.lineage.map((ev) => (
                       <div
                         key={ev.event_id}
-                        className="rounded border border-line/[0.08] bg-obsidian-canvas p-2"
+                        className="border-l-2 pl-2.5"
                       >
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-diag-upstream">
+                          <span className="font-medium text-ink-primary">
                             {humanize(ev.event_type)}
                           </span>
                           <span className="tabular-nums text-ink-muted">
@@ -698,10 +683,10 @@ export function InspectorDrawer({
             {/* Channel 1: Facts */}
             <section
               data-testid="inspector-facts"
-              className="space-y-2 border-b border-line/[0.08] pb-3.5"
+              className="space-y-2 border-b pb-4"
             >
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-ink-secondary">
+                <h3 className="text-[13px] font-semibold text-ink-strong">
                   Facts
                 </h3>
                 <span className="text-xs tabular-nums text-ink-muted">
@@ -716,7 +701,7 @@ export function InspectorDrawer({
               {detail.facts.length === 0 ? (
                 <div className="text-ink-muted">No facts recorded yet.</div>
               ) : (
-                <div className="space-y-2">
+                <div className="divide-y divide-line/[0.08] border-t">
                   {detail.facts.map((claim) => {
                     const isEditing = editingClaimId === claim.claim_id;
                     const tone = statusTone(claim.epistemic_status);
@@ -725,7 +710,7 @@ export function InspectorDrawer({
                       <div
                         key={claim.claim_id}
                         data-testid={`fact-claim-${claim.claim_id}`}
-                        className="rounded-md border border-line/[0.08] bg-obsidian-elevated/60 p-2.5"
+                        className="py-2"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <span className="text-xs text-ink-secondary">
@@ -764,7 +749,7 @@ export function InspectorDrawer({
                               type="text"
                               value={editValue}
                               onChange={(e) => setEditValue(e.target.value)}
-                              className="w-full rounded border border-line/[0.16] bg-obsidian-canvas px-2 py-1 text-xs text-ink-strong"
+                              className="field w-full"
                             />
                             <label htmlFor="fact-reason" className="block text-xs text-ink-secondary">Reason for the change</label>
                             <input
@@ -773,13 +758,13 @@ export function InspectorDrawer({
                               value={editRationale}
                               onChange={(e) => setEditRationale(e.target.value)}
                               placeholder={isSteward ? "Optional" : "Needed, so the steward can decide"}
-                              className="w-full rounded border border-line/[0.12] bg-obsidian-canvas px-2 py-1 text-xs text-ink-strong placeholder-ink-muted"
+                              className="field w-full"
                             />
                             <div className="flex justify-end gap-1.5">
                               <button
                                 type="button"
                                 onClick={() => setEditingClaimId(null)}
-                                className="px-2 py-0.5 text-xs text-ink-secondary"
+                                className="btn btn-quiet btn-sm"
                               >
                                 Cancel
                               </button>
@@ -794,13 +779,13 @@ export function InspectorDrawer({
                             </div>
                           </div>
                         ) : (
-                          <div className="mt-1 flex flex-wrap items-baseline gap-2 text-[13px] font-medium tabular-nums text-ink-strong">
+                          <div className="flex flex-wrap items-baseline gap-2 text-[13px] font-medium tabular-nums text-ink-strong">
                             <span>
                               {claim.object_entity_id ? entities.find((e) => e.entity_id === claim.object_entity_id)?.display_name ?? claim.object_value : formatAmount(claim.object_value, claim.facets?.unit)}
                             </span>
                             {claim.object_entity_id &&
                               claim.facets?.numeric_value != null && (
-                                <span className="rounded bg-obsidian-canvas px-1.5 py-0.5 text-xs font-normal text-ink-secondary">
+                                <span className="text-xs font-normal text-ink-secondary">
                                   {formatAmount(String(claim.facets.numeric_value), claim.facets.unit)}
                                 </span>
                               )}
@@ -808,7 +793,7 @@ export function InspectorDrawer({
                         )}
 
                         {/* Plane 3 facets + Bitemporal window */}
-                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
                           {claim.facets?.fiscal_period && <span>{claim.facets.fiscal_period}</span>}
                           {claim.facets?.actual_stage && <span>{humanize(claim.facets.actual_stage)}</span>}
                           <span className="ml-auto tabular-nums">
@@ -828,10 +813,10 @@ export function InspectorDrawer({
             {detail.directives.length > 0 && (
               <section
                 data-testid="inspector-directives"
-                className="space-y-2 border-b border-line/[0.08] pb-3.5"
+                className="space-y-2 border-b pb-4"
               >
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-medium text-ink-secondary">
+                  <h3 className="text-[13px] font-semibold text-ink-strong">
                     Rules for assistants
                   </h3>
                   <span className="text-xs tabular-nums text-ink-muted">
@@ -842,14 +827,14 @@ export function InspectorDrawer({
                   {detail.directives.map((d) => (
                     <div
                       key={d.claim_id}
-                      className="rounded-md border border-line/[0.08] bg-obsidian-canvas p-2.5"
+                      className="border-t border-line/[0.08] pt-2"
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="text-ink-secondary">
                           {humanize(d.predicate)}
                         </span>
                         {d.is_mandatory && (
-                          <span className="rounded bg-obsidian-elevated px-1.5 py-0.5 text-diag-upstream">
+                          <span className="tag tag-warn">
                             Mandatory
                           </span>
                         )}
@@ -863,7 +848,7 @@ export function InspectorDrawer({
 
             {/* Topics & Reverse Navigation */}
             {detail.topics.length > 0 && (
-              <section className="space-y-1.5 border-b border-line/[0.08] pb-3.5">
+              <section className="space-y-1.5 border-b pb-4">
                 <h3 className="text-xs font-medium text-ink-secondary">
                   Topics
                 </h3>
@@ -873,9 +858,9 @@ export function InspectorDrawer({
                       key={t.topic_id}
                       type="button"
                       onClick={() => onSelectTopic(t.slug)}
-                      className="inline-flex items-center gap-1 rounded border border-line/[0.08] bg-obsidian-elevated px-2 py-0.5 text-xs text-ink-primary hover:border-line/[0.2]"
+                      className="chip"
                     >
-                      <Hash className="h-3 w-3 text-diag-upstream" />
+                      <Hash className="h-3 w-3 text-ink-muted" aria-hidden="true" />
                       {t.pref_label}
                     </button>
                   ))}
@@ -885,7 +870,7 @@ export function InspectorDrawer({
 
             {/* Coverages & Positions */}
             {(detail.coverages.length > 0 || detail.positions.length > 0) && (
-              <section className="space-y-2 border-b border-line/[0.08] pb-3.5">
+              <section className="space-y-2 border-b pb-4">
                 {detail.coverages.length > 0 && (
                   <div>
                     <h3 className="mb-1 text-xs font-medium text-ink-secondary">
@@ -895,7 +880,7 @@ export function InspectorDrawer({
                       {detail.coverages.map((cov) => (
                         <div
                           key={cov.coverage_id}
-                          className="flex items-center justify-between rounded bg-obsidian-canvas px-2 py-1 text-xs"
+                          className="flex min-h-6 items-center justify-between gap-3"
                         >
                           <span className="text-ink-secondary">
                             {humanize(cov.coverage_role)}
@@ -918,7 +903,7 @@ export function InspectorDrawer({
                       {detail.positions.map((pos) => (
                         <div
                           key={pos.position_id}
-                          className="flex items-center justify-between rounded bg-obsidian-canvas px-2 py-1 text-xs tabular-nums"
+                          className="flex min-h-6 items-center justify-between gap-3 tabular-nums"
                         >
                           <span className="text-ink-secondary">
                             {humanize(pos.position_type)}

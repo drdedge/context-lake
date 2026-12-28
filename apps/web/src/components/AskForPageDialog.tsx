@@ -51,23 +51,23 @@ export function AskForPageDialog({ auth, words, onClose }: { auth: AuthContextSt
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Ask for a page"
         data-testid="ask-dialog"
-        className="w-full max-w-md rounded-lg border border-line/[0.12] bg-obsidian-canvas text-[13px] shadow-2xl"
+        className="w-full max-w-md rounded-lg border border-line/[0.14] bg-obsidian-canvas text-[13px] shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-line/[0.1] px-5 py-3.5">
-          <h2 className="text-base font-semibold text-ink-strong">Ask for a page</h2>
-          <button type="button" aria-label="Close" onClick={onClose} className="rounded p-1 text-ink-muted hover:bg-line/[0.08] hover:text-ink-strong">
+        <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b pl-4 pr-2">
+          <h2 className="min-w-0 truncate text-sm font-semibold text-ink-strong">Ask for a page</h2>
+          <button type="button" aria-label="Close" onClick={onClose} className="btn-icon">
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        <div className="p-5">
+        <div className="p-4">
           {error && (
-            <div role="alert" className="mb-4 rounded-md border border-diag-conflict/40 bg-tint-conflict px-3 py-2 text-diag-conflict-soft">
+            <div role="alert" className="mb-4 notice notice-bad">
               {error}
             </div>
           )}
@@ -100,7 +100,7 @@ export function AskForPageDialog({ auth, words, onClose }: { auth: AuthContextSt
                 Everyone who can read {name ? `${name}'s` : "the team's"} page can read this, with your name. That includes people from outside who were given access to it. Leave out anything they should not know. Your searches are never sent unless you
                 press Send.
               </p>
-              <button type="submit" data-testid="ask-send" disabled={busy || !home || !text.trim()} className="btn btn-primary">
+              <button type="submit" data-testid="ask-send" disabled={busy || !home || !text.trim()} className="btn btn-primary ml-auto flex">
                 Send
               </button>
             </form>

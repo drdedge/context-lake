@@ -7,6 +7,7 @@ import { fieldsOf, sharedFieldsOf, tidy, wordsOf, type FieldSpec, type RecordFie
 import { inboxHref, pageHref } from "../utils/wikiLinks";
 import { RecordEditor, RecordView } from "./RecordFields";
 import { Redline } from "./HistoryPanel";
+import { Screen } from "./Screen";
 
 interface ProposalViewProps {
   id: string;
@@ -176,17 +177,16 @@ export function ProposalView({ id, auth, onMutated }: ProposalViewProps) {
 
   if (missing)
     return (
-      <Frame>
-        <h2 className="text-[26px] font-semibold tracking-tight text-ink-strong">Nothing to approve here</h2>
-        <p className="mt-1 text-sm text-ink-secondary">
+      <Frame title="Nothing to approve here">
+        <p className="text-ink-secondary">
           This request does not exist, or it was made for someone else. <a className="link" href={inboxHref()}>Open your inbox</a>
         </p>
       </Frame>
     );
   if (!proposal)
     return (
-      <Frame>
-        <p className="text-sm text-ink-muted">Loading…</p>
+      <Frame title="Request">
+        <p className="text-ink-muted">Loading…</p>
       </Frame>
     );
 
@@ -221,22 +221,21 @@ export function ProposalView({ id, auth, onMutated }: ProposalViewProps) {
   const edit = (key: string, patch: Edit) => setEdits((cur) => ({ ...cur, [key]: { ...cur[key], ...patch } }));
 
   return (
-    <Frame>
-      <h2 className="text-[26px] font-semibold tracking-tight text-ink-strong">{proposal.title}</h2>
-      <p className="mt-1 text-sm text-ink-secondary">
+    <Frame title={proposal.title} count={waiting ? `${open.length} to decide` : undefined}>
+      <p className="text-ink-secondary">
         {waiting
           ? `Your assistant is asking${proposal.skill ? `, from ${proposal.skill}` : ""}. Nothing is saved until you approve it.`
           : `${closedLine(proposal.status)} Asked for by your assistant on ${formatDay(proposal.created_at)}.`}
       </p>
-      {proposal.reason && <p className="mt-3 whitespace-pre-wrap text-[13px] text-ink-secondary">Its reason: {proposal.reason}</p>}
+      {proposal.reason && <p className="mt-1 whitespace-pre-wrap text-ink-secondary">Its reason: {proposal.reason}</p>}
 
       {error && (
-        <div role="alert" className="mt-4 rounded-md border border-diag-conflict/40 bg-tint-conflict px-3 py-2 text-xs text-diag-conflict-soft">
+        <div role="alert" className="mt-4 notice notice-bad">
           {error}
         </div>
       )}
 
-      <ul className="mt-6 divide-y divide-line/[0.1] rounded-lg border border-line/[0.14]" data-testid="proposal-items">
+      <ul className="mt-4 divide-y divide-line/[0.08] border-t" data-testid="proposal-items">
         {proposal.items.map((item) => {
           const ready = waiting && item.status === "ready";
           const changed = edits[item.key] ?? {};
@@ -247,7 +246,7 @@ export function ProposalView({ id, auth, onMutated }: ProposalViewProps) {
           const name = written || item.title || (inLabel && item.text) || item.label || item.key;
           const result = resultLabel(item.status);
           return (
-            <li key={item.key} data-testid={`proposal-item-${item.key}`} className="flex gap-3 px-4 py-4 text-[13px]">
+            <li key={item.key} data-testid={`proposal-item-${item.key}`} className="flex gap-3 py-3">
               {ready && (
                 <input
                   type="checkbox"
@@ -257,9 +256,8 @@ export function ProposalView({ id, auth, onMutated }: ProposalViewProps) {
                   onChange={() => setTicked((cur) => toggle(cur, item.key))}
                 />
               )}
-              <div className="min-w-0 flex-1 space-y-2">
-                <div className="flex items-start gap-2">
-                  <span className="tag tag-plain shrink-0">{KIND[item.kind] ?? humanize(item.kind)}</span>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex items-start gap-3">
                   {ready ? (
                     <label htmlFor={`include-${item.key}`} className="min-w-0 break-words font-medium text-ink-strong">
                       {name}
@@ -267,7 +265,8 @@ export function ProposalView({ id, auth, onMutated }: ProposalViewProps) {
                   ) : (
                     <span className="font-medium text-ink-strong">{name}</span>
                   )}
-                  {!ready && <span className={`tag ${result.tone} ml-auto`}>{result.text}</span>}
+                  <span className="tag tag-plain ml-auto shrink-0">{KIND[item.kind] ?? humanize(item.kind)}</span>
+                  {!ready && <span className={`tag ${result.tone} shrink-0`}>{result.text}</span>}
                 </div>
 
                 {ready && isEditing && (
@@ -294,7 +293,7 @@ export function ProposalView({ id, auth, onMutated }: ProposalViewProps) {
                 )}
                 {item.reasons?.map((r) => <Refusal key={r} text={r} />)}
                 {item.status === "refused" && (changed.fields || changed.text) && (
-                  <div className="rounded-md bg-obsidian-surface p-3" data-testid={`unsent-${item.key}`}>
+                  <div className="border-l-2 pl-3" data-testid={`unsent-${item.key}`}>
                     <p className="mb-2 text-ink-secondary">What you had written, to copy from:</p>
                     {changed.fields ? <RecordView fields={changed.fields} /> : <p className="whitespace-pre-wrap text-ink-primary">{changed.text}</p>}
                   </div>
@@ -350,8 +349,8 @@ export function ProposalView({ id, auth, onMutated }: ProposalViewProps) {
       </ul>
 
       {waiting ? (
-        <div className="sticky bottom-0 mt-4 flex items-center gap-3 border-t border-line/[0.14] bg-obsidian-canvas py-4">
-          <span className="mr-auto text-[13px] text-ink-secondary" role="status">
+        <div className="sticky bottom-0 flex items-center gap-2 border-t border-line/[0.14] bg-obsidian-canvas py-3">
+          <span className="mr-auto text-ink-secondary" role="status">
             {chosen} of {open.length} ticked. The rest will be left out.
           </span>
           <button type="button" className="btn btn-secondary" disabled={busy} data-testid="proposal-decline" onClick={() => void decide(() => proposalsApi.decline(auth, id))}>
@@ -368,7 +367,7 @@ export function ProposalView({ id, auth, onMutated }: ProposalViewProps) {
           </button>
         </div>
       ) : (
-        <p className="mt-4 text-[13px] text-ink-secondary" role="status">
+        <p className="mt-4 text-ink-secondary" role="status">
           {!saving && "You can go back to your assistant. It can see these results. "}
           <a className="link" href={inboxHref()}>Open your inbox</a>
         </p>
@@ -377,10 +376,10 @@ export function ProposalView({ id, auth, onMutated }: ProposalViewProps) {
   );
 }
 
-function Frame({ children }: { children: ReactNode }) {
+function Frame({ title, count, children }: { title: string; count?: string; children: ReactNode }) {
   return (
-    <div data-testid="proposal-view" className="min-w-0 flex-1 overflow-y-auto">
-      <div className="mx-auto w-full max-w-4xl px-8 py-8">{children}</div>
-    </div>
+    <Screen testId="proposal-view" title={title} count={count} parent={{ label: "Inbox", href: inboxHref() }} narrow>
+      {children}
+    </Screen>
   );
 }

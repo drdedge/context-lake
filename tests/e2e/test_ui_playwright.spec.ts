@@ -620,7 +620,7 @@ test.describe("Enterprise Context Lake — Oracle 7 Full-Stack E2E", () => {
 
     // ... and revert undoes the auto-merge
     await page.getByTestId(`change-revert-${seeded.merged}`).click();
-    await expect(page.getByTestId("inbox-view").getByRole("status")).toHaveText("Reverted");
+    await expect(page.getByTestId("inbox-view").getByRole("status")).toHaveText("Undone");
     await expect(page.getByTestId(`change-revert-${seeded.merged}`)).toHaveCount(0);
 
     assertCleanMonitors(monitors, "Inbox");

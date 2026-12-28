@@ -70,6 +70,23 @@ describe.runIf(existsSync(file))("the demo's stand-in server", () => {
     expect(s.answer("GET", url).body.items.find((i: { key: string }) => i.key === "attribution-check").status).toBe("saved");
   });
 
+  it("puts a page someone asked for in the steward's inbox until it is closed", () => {
+    const s = new DemoServer(text);
+    const waiting = () => s.answer("GET", "/api/v1/inbox").body.items.filter((c: { predicate: string }) => c.predicate === "page_request");
+    const ask = (words: string, unit_id = "team-client-reporting") => s.answer("POST", "/api/v1/page-requests", { words, unit_id }).status;
+    expect(ask("How we onboard a new consultant")).toBe(201);
+    expect(ask("how we onboard a new consultant")).toBe(201); // the same request again changes nothing
+    expect(ask("Fund AUM is $2.4bn")).toBe(422);
+    expect(ask("Credit memos", "team-credit-research")).toBe(403);
+    const [asked, ...rest] = waiting();
+    expect(rest).toEqual([]);
+    expect(s.answer("POST", `/api/v1/inbox/${asked.claim_id}/reject`).status).toBe(403);
+    s.user = OWEN;
+    expect(waiting()[0].object_value).toBe("How we onboard a new consultant");
+    expect(s.answer("POST", `/api/v1/inbox/${asked.claim_id}/reject`).status).toBe(200);
+    expect(waiting()).toEqual([]);
+  });
+
   it("holds only invented names and no address outside the invented firm", () => {
     const { bodies } = JSON.parse(text) as DemoData;
     const all = JSON.stringify(bodies);

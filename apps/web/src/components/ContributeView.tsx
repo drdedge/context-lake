@@ -5,6 +5,7 @@ import type { HierarchiesDTO, PrincipalMeDTO } from "../types/api";
 import { startLine } from "../utils/contribute";
 import { flatten } from "../utils/hierarchies";
 import { normalizeUnits } from "../utils/layers";
+import { Screen } from "./Screen";
 
 interface ContributeViewProps {
   me: PrincipalMeDTO | null;
@@ -35,16 +36,16 @@ export function ContributeView({ me, hierarchies, onConnect }: ContributeViewPro
   const origin = window.location.origin;
 
   return (
-    <div data-testid="contribute-view" className="min-w-0 flex-1 overflow-y-auto">
-      <div className="mx-auto w-full max-w-4xl px-8 py-8">
-        <h2 className="text-[26px] font-semibold tracking-tight text-ink-strong">Contribute</h2>
-        <p className="mt-1 max-w-3xl text-sm text-ink-secondary">
+    <Screen testId="contribute-view" title="Contribute">
+        <p className="max-w-3xl text-ink-secondary">
           You know which app to open, whom to ask and what happens at month end. Most of it is not written down. Your assistant can find it in your work and propose it for the wiki, and you decide what goes in.
         </p>
 
-        <section aria-labelledby="share-heading" className="mt-7">
-          <h3 id="share-heading" className="text-lg font-semibold text-ink-strong">Share what you know</h3>
-          <p className="mt-1 text-[13px] text-ink-secondary">
+        <div className="mt-5 grid items-start gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
+        <div className="min-w-0 space-y-6">
+        <section aria-labelledby="share-heading">
+          <h3 id="share-heading" className="flex min-h-6 items-center font-semibold text-ink-strong">Share what you know</h3>
+          <p className="max-w-3xl text-ink-secondary">
             First{" "}
             <button type="button" data-testid="contribute-connect" onClick={onConnect} className="link">
               connect your assistant
@@ -52,17 +53,17 @@ export function ContributeView({ me, hierarchies, onConnect }: ContributeViewPro
             . Then paste this into Claude Code, Codex or another assistant on your computer.
           </p>
           <PasteLine label="Line to share what you know" id="contribute" line={startLine("contribute", origin, API_ROOT)} />
-          <p className="mt-2.5 text-[13px] text-ink-secondary">
+          <p className="mt-2 max-w-3xl text-ink-secondary">
             The first time takes 30 to 60 minutes. At the end, your assistant offers to look for anything new every week and leave it in your Inbox. Nothing is scheduled unless you say yes.
           </p>
         </section>
 
-        <section aria-labelledby="librarian-heading" className="mt-9">
-          <h3 id="librarian-heading" className="text-lg font-semibold text-ink-strong">Look after a topic or team</h3>
-          <p className="mt-1 text-[13px] text-ink-secondary">
+        <section aria-labelledby="librarian-heading">
+          <h3 id="librarian-heading" className="flex min-h-6 items-center font-semibold text-ink-strong">Look after a topic or team</h3>
+          <p className="max-w-3xl text-ink-secondary">
             If you know an area well, your assistant can be its librarian. It finds gaps, contradictions and dead links, asks you up to five questions at a time, and proposes your answers. A round takes about ten minutes.
           </p>
-          <label className="mt-3 block text-[13px] font-medium text-ink-strong" htmlFor="contribute-area">
+          <label className="mt-3 block text-xs font-medium text-ink-secondary" htmlFor="contribute-area">
             Your area
           </label>
           <select id="contribute-area" data-testid="contribute-area" value={area} onChange={(e) => setArea(e.target.value)} className="field mt-1 w-full max-w-sm">
@@ -88,7 +89,7 @@ export function ContributeView({ me, hierarchies, onConnect }: ContributeViewPro
           </select>
           <PasteLine label="Line to look after an area" id="librarian" line={startLine("librarian", origin, API_ROOT, area)} />
           {me?.can_assign_viewers && (
-            <p className="mt-2.5 text-[13px] text-ink-secondary">
+            <p className="mt-2 max-w-3xl text-ink-secondary">
               As a steward, you can also set up agents that do this all the time, without anyone's assistant. See{" "}
               <a href="#/agents" className="link">
                 Agents
@@ -98,31 +99,33 @@ export function ContributeView({ me, hierarchies, onConnect }: ContributeViewPro
           )}
         </section>
 
-        <section aria-labelledby="belongs-heading" className="mt-9">
-          <h3 id="belongs-heading" className="text-lg font-semibold text-ink-strong">What belongs here</h3>
-          <table className="mt-2 w-full table-fixed text-left text-[13px]">
+        <section aria-labelledby="belongs-heading">
+          <h3 id="belongs-heading" className="flex min-h-6 items-center font-semibold text-ink-strong">What belongs here</h3>
+          <table className="tbl w-full table-fixed">
             <thead>
-              <tr className="border-b border-line/20 text-xs text-ink-secondary">
-                <th scope="col" className="py-2 pr-6 font-semibold">Yes</th>
-                <th scope="col" className="py-2 font-semibold">Never</th>
+              <tr>
+                <th scope="col">Yes</th>
+                <th scope="col">Never</th>
               </tr>
             </thead>
             <tbody>
               {BELONGS.map(([yes, never]) => (
-                <tr key={yes} className="border-b border-line/[0.08] align-top text-ink-primary">
-                  <td className="py-2 pr-6">{yes}</td>
-                  <td className="py-2">{never}</td>
+                <tr key={yes} className="text-ink-primary">
+                  <td>{yes}</td>
+                  <td>{never}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </section>
 
-        <section aria-labelledby="happens-heading" className="mt-9">
-          <h3 id="happens-heading" className="text-lg font-semibold text-ink-strong">What happens</h3>
-          <ol className="mt-2 space-y-2.5 text-[13px]">
+        </div>
+
+        <section aria-labelledby="happens-heading">
+          <h3 id="happens-heading" className="flex min-h-6 items-center font-semibold text-ink-strong">What happens</h3>
+          <ol className="space-y-2">
             {STEPS.map(([what, how], i) => (
-              <li key={what} className="flex gap-3">
+              <li key={what} className="flex gap-2">
                 <span aria-hidden="true" className="w-4 shrink-0 text-right tabular-nums text-ink-muted">{i + 1}.</span>
                 <span className="text-ink-secondary">
                   <span className="font-medium text-ink-strong">{what}.</span> {how}
@@ -130,12 +133,12 @@ export function ContributeView({ me, hierarchies, onConnect }: ContributeViewPro
               </li>
             ))}
           </ol>
-          <p className="mt-4 max-w-3xl text-[13px] text-ink-secondary">
+          <p className="mt-3 border-t pt-3 text-xs text-ink-secondary">
             Your assistant sees what it reads before the check runs, under your firm's settings for that assistant. The check cannot recognise everything, so read each line before you approve it. None of this is used to judge anyone's work.
           </p>
         </section>
-      </div>
-    </div>
+        </div>
+    </Screen>
   );
 }
 
@@ -143,8 +146,8 @@ function PasteLine({ id, label, line }: { id: string; label: string; line: strin
   const [copied, setCopied] = useState<string | null>(null);
   const done = copied === line;
   return (
-    <div className="mt-3 flex items-stretch overflow-hidden rounded-md border border-accent/60">
-      <code data-testid={`${id}-line`} aria-label={label} className="min-w-0 flex-1 break-words bg-obsidian-surface px-3.5 py-3 text-[13px] text-ink-strong">
+    <div className="mt-2 flex items-start gap-2 rounded-md border border-line/[0.14] bg-obsidian-surface p-2 pl-3">
+      <code data-testid={`${id}-line`} aria-label={label} className="min-w-0 flex-1 break-words py-1 text-xs leading-5 text-ink-strong">
         {line}
       </code>
       <button
@@ -157,7 +160,7 @@ function PasteLine({ id, label, line }: { id: string; label: string; line: strin
             () => setCopied(null),
           )
         }
-        className="flex w-24 shrink-0 items-center justify-center gap-1.5 bg-accent text-[13px] font-medium text-accent-ink hover:bg-accent-hover"
+        className={`btn ${id === "contribute" ? "btn-primary" : "btn-secondary"} w-[88px] shrink-0 justify-center`}
       >
         {done ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
         <span aria-live="polite">{done ? "Copied" : "Copy"}</span>

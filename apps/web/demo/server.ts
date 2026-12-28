@@ -132,6 +132,8 @@ export class DemoServer {
   private words: Array<[string, string]> = [];
   private readonly notes: Record<string, MemoryDTO[]> = {};
   private readonly watching: Record<string, Json> = {};
+  /** Pages people asked for that no steward has closed yet. */
+  private wanted: ClaimDTO[] = [];
   private counter = 0;
 
   /** `text` is data.json. What was recorded on the day it was built reads as today. */
@@ -419,6 +421,32 @@ export class DemoServer {
     return ok({ change_set: this.file({ page }, `New page: ${b.title}`, "", { record_id: page.entity_id, before_version: null, after: page as unknown as Record<string, unknown> }, true) }, 202);
   }
 
+  private askForPage(b: { words: string; unit_id: string }): Answer {
+    const home = this.recorded("/api/v1/new-page").homes.find((h: Json) => h.unit_id === b.unit_id);
+    if (!home) return no(403, "forbidden", "You can only ask your own teams, where a steward can read it");
+    const words = b.words.replace(/[[\]]/g, " ").trim().replace(/\s+/g, " ");
+    if (!words) return no(422, "validation_error", "Say what the page should be about");
+    if (movingFigure(words, this.refusedFigure)) return no(422, "validation_error", "Leave figures out: say what the page should be about");
+    if (!this.wanted.some((c) => c.scope_id === b.unit_id && c.object_value.toLowerCase() === words.toLowerCase())) {
+      const page = this.find(`unit:${b.unit_id}`);
+      const id = `clm-demo-${++this.counter}`;
+      this.wanted.unshift({
+        claim_id: id, subject_id: page?.entity_id ?? b.unit_id, subject_canonical_key: page?.canonical_key, subject_display_name: home.name, predicate: "page_request", object_value: words,
+        context_purpose: `page-request:${id}`, scope_type: home.kind, scope_id: b.unit_id, channel: "fact", epistemic_status: "unverified_observation", is_mandatory: false,
+        provenance: { source_system: "web:page-request", excerpt: `Asked for by ${NAMES[this.user]}` } as ClaimDTO["provenance"], valid_from: now(), recorded_at: now(), created_by: this.user, evidence_redacted: false,
+      });
+    }
+    return ok({ sent: true }, 201);
+  }
+
+  /** What waits to be checked: the recorded facts and the pages asked for in the visitor's own units. */
+  private unverified(): Json {
+    const res = this.recorded("/api/v1/inbox");
+    const units = new Set(this.recorded("/api/v1/me").units.map((u: Json) => u.unit_id));
+    res.items = [...this.wanted.filter((c) => units.has(c.scope_id)).map(copy), ...res.items];
+    return res;
+  }
+
   private editClaim(id: string, value: string, title: string, reason: string): Answer {
     const claim = this.allClaims().find((c) => c.claim_id === id);
     if (!claim) return MISSING;
@@ -562,6 +590,16 @@ export class DemoServer {
         return this.editPage(id, { attributes: { topics: body.topics } }, `File ${this.find(id)?.display_name ?? "page"} under topics`, "");
       case "new-page":
         return get ? found(this.recorded(path)) : this.newPage(body);
+      case "page-requests":
+        return this.askForPage(body);
+      case "inbox": {
+        if (get) return ok(this.unverified());
+        const asked = this.wanted.find((c) => c.claim_id === id);
+        if (!asked || verb !== "reject") return LEFT_OUT;
+        if (this.user !== OWEN) return no(403, "forbidden", "A steward decides this.");
+        this.wanted = this.wanted.filter((c) => c !== asked);
+        return ok({ claim: { ...copy(asked), epistemic_status: "revoked" }, data_epoch: ++this.counter });
+      }
       case "claims":
         return method === "PATCH" ? this.editClaim(id, body.object_value, "Change a fact", body.rationale ?? "") : LEFT_OUT;
       case "curation": {

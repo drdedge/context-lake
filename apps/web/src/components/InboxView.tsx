@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, Lock, Undo2 } from "lucide-react";
+import { Check, ChevronRight, Lock, Undo2 } from "lucide-react";
 import { agentsApi, api, curationApi, proposalsApi, versionsApi } from "../api/client";
 import type {
   AgentFindingDTO,
@@ -27,6 +27,7 @@ import { ChangedFields } from "./ChangedFields";
 import { Redline } from "./HistoryPanel";
 import { LinkedText } from "./LinkedText";
 import { RecordView } from "./RecordFields";
+import { Screen } from "./Screen";
 
 interface InboxViewProps {
   /** Pages this person can read, to show names instead of ids. */
@@ -94,22 +95,22 @@ function Section({
       data-testid={`inbox-${id}`}
       aria-label={title}
       // Lists with something in them come first; empty ones shrink to one line below.
-      className={count === 0 ? "order-2 border-t border-line/[0.08] py-2.5" : "order-1 mb-8"}
+      className={count === 0 ? "order-2 border-t border-line/[0.06]" : "order-1 mb-6"}
     >
       {count === 0 ? (
-        <div data-testid={testId} className="flex flex-wrap items-baseline gap-x-3">
-          <h3 className="w-44 shrink-0 text-[13px] font-medium text-ink-secondary">{title}</h3>
-          <p data-testid={`inbox-${id}-empty`} className="text-[13px] text-ink-muted">
+        <div data-testid={testId} className="flex min-h-8 flex-wrap items-center gap-x-3 px-3">
+          <h3 className="w-44 shrink-0 font-medium text-ink-secondary">{title}</h3>
+          <p data-testid={`inbox-${id}-empty`} className="text-ink-muted">
             {empty}
           </p>
         </div>
       ) : (
         <>
-          <h3 className="mb-3 flex items-center gap-2 text-lg font-semibold text-ink-strong">
+          <h3 className="flex h-8 items-center gap-2 border-b bg-obsidian-surface px-3 font-semibold text-ink-strong">
             {title}
-            <span className="rounded-full bg-obsidian-elevated px-2 text-xs font-semibold leading-5 tabular-nums text-ink-secondary">{count}</span>
+            <span className="font-normal tabular-nums text-ink-secondary">{count}</span>
           </h3>
-          <ul data-testid={testId} className="divide-y divide-line/[0.1] rounded-lg border border-line/[0.14]">
+          <ul data-testid={testId} className="divide-y divide-line/[0.06] border-b border-line/[0.06]">
             {children}
           </ul>
         </>
@@ -210,7 +211,7 @@ function ChangePreview({ auth, changeId, entities }: { auth: AuthContextState; c
   if (failed) return <p className="mt-2 text-ink-secondary">The change could not be loaded.</p>;
   if (!change) return <p className="mt-2 text-ink-muted">Loading…</p>;
   return (
-    <div data-testid={`change-preview-${changeId}`} className="mt-2 space-y-2 rounded-md bg-obsidian-surface p-3">
+    <div data-testid={`change-preview-${changeId}`} className="mb-1 mt-1 max-w-4xl space-y-2 border-l-2 py-1 pl-4">
       {change.items.map((it) =>
         it.record_type === "entity" && it.before_version === null && it.after ? (
           <NewPagePreview key={it.seq} page={it.after} entities={entities} />
@@ -272,9 +273,34 @@ export function isNews(c: Pick<SentChangeDTO, "status" | "author_id" | "approval
   return now - Date.parse(c.created_at) < 14 * 86_400_000;
 }
 
-const btnPrimary = "btn btn-primary btn-sm";
-const btnQuiet = "btn btn-secondary btn-sm";
-const rowBase = "scroll-mt-4 px-4 py-3 text-[13px] outline-none";
+const btnPrimary = "btn btn-secondary";
+const btnQuiet = "btn btn-quiet";
+/** What it is on the left, what you can do about it on the right; details open underneath. */
+const rowBase = "scroll-mt-4 px-3 py-2 outline-none";
+const rowMain = "flex flex-wrap items-start gap-x-4 gap-y-1";
+const rowText = "min-w-0 flex-1 basis-80 py-1";
+const rowActions = "ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1";
+
+/** The line below the title already says how many teammates hold it. */
+export function shortSummary(summary: string, corroboration: string | null): string {
+  if (!corroboration || !summary.toLowerCase().startsWith(`${corroboration.toLowerCase()}; `)) return summary;
+  const rest = summary.slice(corroboration.length + 2);
+  return rest[0].toUpperCase() + rest.slice(1);
+}
+
+/** "Auto-merged into Credit: Promote to team Credit: Monthly packs are published" -> what was added. The line below says where. */
+export function addedText(summary: string): string {
+  return summary.replace(/^Auto-merged into [^:]+: /, "").replace(/^Promote to (?:team|business unit|firm)[^:]*: /, "");
+}
+
+function PreviewToggle({ id, open, onToggle }: { id?: string; open: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" aria-expanded={open} data-testid={id} onClick={onToggle} className={btnQuiet}>
+      <ChevronRight className={`h-3 w-3 transition-transform ${open ? "rotate-90" : ""}`} aria-hidden="true" />
+      {open ? "Hide the change" : "See the change"}
+    </button>
+  );
+}
 
 export function InboxView({ auth, me, entities, dataEpoch, onMutated, focusItem }: InboxViewProps) {
   const steward = isStewardPrincipal(me);
@@ -413,7 +439,7 @@ export function InboxView({ auth, me, entities, dataEpoch, onMutated, focusItem 
   const refuseForm = (id: string) =>
     refusing?.id === id && (
       <form
-        className="mt-2.5 flex flex-wrap items-center gap-2"
+        className="my-1 flex max-w-3xl flex-wrap items-center gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           void run(id, "Turned down. The person who sent it can see your reason.", () => versionsApi.reject(auth, id, refusing.why.trim())).then(() => setRefusing(null));
@@ -430,7 +456,7 @@ export function InboxView({ auth, me, entities, dataEpoch, onMutated, focusItem 
         <button type="button" className={btnQuiet} onClick={() => setRefusing(null)}>
           Cancel
         </button>
-        <button type="submit" disabled={busy === id} data-testid={`change-reject-confirm-${id}`} className={btnPrimary}>
+        <button type="submit" disabled={busy === id} data-testid={`change-reject-confirm-${id}`} className="btn btn-primary">
           Turn down
         </button>
       </form>
@@ -442,29 +468,29 @@ export function InboxView({ auth, me, entities, dataEpoch, onMutated, focusItem 
     const [label, tone] = SENT_STATUS[c.status] ?? [humanize(c.status), "tag-plain"];
     return (
       <li key={c.change_id} data-testid={`sent-${c.change_id}`} data-inbox-item={c.change_id} data-focused={isFocus(c.change_id) || undefined} tabIndex={-1} className={rowClass(c.change_id)}>
-        <div className="flex items-start justify-between gap-3">
-          <span className="font-medium text-ink-strong">
-            <LinkedText text={c.title} autoLink={false} />
-          </span>
-          <span className={`tag shrink-0 ${tone}`}>{c.status === "proposed" && c.approvers.includes("group:compliance-oversight") ? "Waiting for compliance and a steward" : label}</span>
-        </div>
-        <div className="mt-1 text-xs text-ink-secondary">
-          Sent {formatDay(c.created_at)}
-          {yes && `, approved by ${yes.approver_name || "a steward"}. It is in the wiki now.`}
-          {no && `, turned down by ${no.approver_name || "a steward"}${no.comment ? `: ${no.comment}` : ""}`}
-          {c.status === "conflict" && ". Someone changed the same thing first. Send it again if it is still needed."}
+        <div className={rowMain}>
+          <div className={rowText}>
+            <div className="flex flex-wrap items-baseline gap-x-3 font-medium text-ink-strong">
+              <LinkedText text={c.title} autoLink={false} />
+              <span className={`tag ${tone}`}>{c.status === "proposed" && c.approvers.includes("group:compliance-oversight") ? "Waiting for compliance and a steward" : label}</span>
+            </div>
+            <div className="text-xs text-ink-secondary">
+              Sent {formatDay(c.created_at)}
+              {yes && `, approved by ${yes.approver_name || "a steward"}. It is in the wiki now.`}
+              {no && `, turned down by ${no.approver_name || "a steward"}${no.comment ? `: ${no.comment}` : ""}`}
+              {c.status === "conflict" && ". Someone changed the same thing first. Send it again if it is still needed."}
+            </div>
+          </div>
+          <div className={rowActions}>
+            <PreviewToggle open={previews.has(c.change_id)} onToggle={() => togglePreview(c.change_id)} />
+            {c.status === "proposed" && (
+              <button type="button" disabled={busy === c.change_id} onClick={() => void run(c.change_id, "Withdrawn", () => versionsApi.reject(auth, c.change_id))} className={btnPrimary}>
+                Withdraw
+              </button>
+            )}
+          </div>
         </div>
         {previews.has(c.change_id) && <ChangePreview auth={auth} changeId={c.change_id} entities={entities} />}
-        <div className="mt-2 flex items-center gap-2">
-          <button type="button" aria-expanded={previews.has(c.change_id)} onClick={() => togglePreview(c.change_id)} className="btn btn-quiet btn-sm -ml-2.5 mr-auto">
-            {previews.has(c.change_id) ? "Hide the change" : "See the change"}
-          </button>
-          {c.status === "proposed" && (
-            <button type="button" disabled={busy === c.change_id} onClick={() => void run(c.change_id, "Withdrawn", () => versionsApi.reject(auth, c.change_id))} className={btnQuiet}>
-              Withdraw
-            </button>
-          )}
-        </div>
       </li>
     );
   };
@@ -478,55 +504,51 @@ export function InboxView({ auth, me, entities, dataEpoch, onMutated, focusItem 
       tabIndex={-1}
       className={rowClass(c.change_set_id)}
     >
-      <div className="font-medium text-ink-strong">
-        <LinkedText text={c.title} autoLink={false} />
-      </div>
-      <div className="mt-1 text-xs text-ink-secondary">
-        Suggested by {c.author_name || c.author_id} {changeSourceLabel(c.source, c.author_id)}, {formatDay(c.created_at)}
+      <div className={rowMain}>
+        <div className={rowText}>
+          <div className="font-medium text-ink-strong">
+            <LinkedText text={c.title} autoLink={false} />
+          </div>
+          <div className="text-xs text-ink-secondary">
+            Suggested by {c.author_name || c.author_id} {changeSourceLabel(c.source, c.author_id)}, {formatDay(c.created_at)}
+          </div>
+        </div>
+        <div className={rowActions}>
+          <PreviewToggle id={`change-preview-toggle-${c.change_set_id}`} open={previews.has(c.change_set_id)} onToggle={() => togglePreview(c.change_set_id)} />
+          {refusing?.id !== c.change_set_id && (
+            <>
+              {!c.can_approve && (
+                <span className="max-w-xs text-xs text-ink-secondary">
+                  {c.needs_another_steward ? "You made this agent's key, so another steward decides. If there is none, turn it down and make the change yourself." : "Waiting for a steward"}
+                </span>
+              )}
+              {(c.can_approve || c.needs_another_steward) && (
+                <button
+                  type="button"
+                  disabled={busy === c.change_set_id}
+                  data-testid={`change-reject-${c.change_set_id}`}
+                  onClick={() => setRefusing({ id: c.change_set_id, why: "" })}
+                  className={btnQuiet}
+                >
+                  Turn down
+                </button>
+              )}
+              {c.can_approve && (
+                <button
+                  type="button"
+                  disabled={busy === c.change_set_id}
+                  data-testid={`change-approve-${c.change_set_id}`}
+                  onClick={() => void run(c.change_set_id, approved, () => versionsApi.approve(auth, c.change_set_id))}
+                  className={btnPrimary}
+                >
+                  <Check className="h-3.5 w-3.5 text-accent" aria-hidden="true" /> Approve
+                </button>
+              )}
+            </>
+          )}
+        </div>
       </div>
       {previews.has(c.change_set_id) && <ChangePreview auth={auth} changeId={c.change_set_id} entities={entities} />}
-      <div className="mt-2.5 flex items-center gap-2">
-        <button
-          type="button"
-          aria-expanded={previews.has(c.change_set_id)}
-          data-testid={`change-preview-toggle-${c.change_set_id}`}
-          onClick={() => togglePreview(c.change_set_id)}
-          className="btn btn-quiet btn-sm -ml-2.5 mr-auto"
-        >
-          {previews.has(c.change_set_id) ? "Hide the change" : "See the change"}
-        </button>
-        {refusing?.id !== c.change_set_id && (
-          <>
-            {!c.can_approve && (
-              <span className="text-xs text-ink-muted">
-                {c.needs_another_steward ? "You made this agent's key, so another steward decides. If there is none, turn it down and make the change yourself." : "Waiting for a steward"}
-              </span>
-            )}
-            {(c.can_approve || c.needs_another_steward) && (
-              <button
-                type="button"
-                disabled={busy === c.change_set_id}
-                data-testid={`change-reject-${c.change_set_id}`}
-                onClick={() => setRefusing({ id: c.change_set_id, why: "" })}
-                className={btnQuiet}
-              >
-                Turn down
-              </button>
-            )}
-            {c.can_approve && (
-              <button
-                type="button"
-                disabled={busy === c.change_set_id}
-                data-testid={`change-approve-${c.change_set_id}`}
-                onClick={() => void run(c.change_set_id, approved, () => versionsApi.approve(auth, c.change_set_id))}
-                className={btnPrimary}
-              >
-                <Check className="h-3.5 w-3.5" aria-hidden="true" /> Approve
-              </button>
-            )}
-          </>
-        )}
-      </div>
       {refuseForm(c.change_set_id)}
     </li>
   );
@@ -540,26 +562,30 @@ export function InboxView({ auth, me, entities, dataEpoch, onMutated, focusItem 
       tabIndex={-1}
       className={rowClass(c.change_set_id)}
     >
+      <div className={rowMain}>
+      <div className={rowText}>
       <div className="font-medium text-ink-strong">
-        <LinkedText text={c.summary || c.title} />
+        <LinkedText text={addedText(c.summary || c.title)} />
       </div>
-      <div className="mt-1 text-xs text-ink-secondary">
-        Added for {c.author_name || c.author_id || "a colleague"} {changeSourceLabel(c.source)}, {formatDay(c.merged_at ?? c.created_at)}
+      <div className="text-xs text-ink-secondary">
+        {/^Auto-merged into ([^:]+): /.exec(c.summary ?? "")?.[1] ? <>Added to <LinkedText text={/^Auto-merged into ([^:]+): /.exec(c.summary ?? "")![1]} /> for </> : "Added for "}{c.author_name || c.author_id || "a colleague"} {changeSourceLabel(c.source)}, {formatDay(c.merged_at ?? c.created_at)}
         {c.reverted_by_change_id ? " (undone)" : ""}
       </div>
+      </div>
       {!c.reverted_by_change_id && c.status !== "reverted" && (
-        <div className="mt-2 flex justify-end gap-2">
+        <div className={rowActions}>
           <button
             type="button"
             disabled={busy === c.change_set_id}
             data-testid={`change-revert-${c.change_set_id}`}
-            onClick={() => void run(c.change_set_id, "Reverted", () => versionsApi.revert(auth, c.change_set_id, "Reverted from inbox"))}
+            onClick={() => void run(c.change_set_id, "Undone", () => versionsApi.revert(auth, c.change_set_id, "Reverted from inbox"))}
             className={btnQuiet}
           >
             <Undo2 className="h-3.5 w-3.5" aria-hidden="true" /> Undo
           </button>
         </div>
       )}
+      </div>
     </li>
   );
 
@@ -572,20 +598,20 @@ export function InboxView({ auth, me, entities, dataEpoch, onMutated, focusItem 
       data-testid="inbox-conflict"
       data-inbox-item={c.id}
       tabIndex={-1}
-      className={`${rowClass(c.id)} text-ink-soft2`}
+      className={rowClass(c.id)}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <span className="font-medium text-ink-strong">
           {about ? `${page ? `${page.display_name}: ` : ""}${page ? humanizeInline(about.predicate) : humanize(about.predicate)}` : "Possible contradiction"}
         </span>
         {page && (
-          <a href={pageHref(page.canonical_key)} data-testid={`conflict-open-${c.id}`} className={btnQuiet}>
+          <a href={pageHref(page.canonical_key)} data-testid={`conflict-open-${c.id}`} className={btnPrimary}>
             Open the page
           </a>
         )}
       </div>
       {c.summary && (
-        <p className="mt-0.5 text-ink-secondary">
+        <p className="text-xs text-ink-secondary">
           <LinkedText text={c.summary} />
         </p>
       )}
@@ -594,43 +620,39 @@ export function InboxView({ auth, me, entities, dataEpoch, onMutated, focusItem 
   };
 
   const inQueue = new Set(inbox.awaiting_approval.map((c) => c.change_set_id));
+  const toDecide =
+    proposed.length + inbox.suggestions.length + inbox.awaiting_approval.filter((c) => c.can_approve).length + findings.length + (steward ? quarantine.length : 0);
   const sentElsewhere = sent.filter((c) => !inQueue.has(c.change_id));
 
   return (
-    <div data-testid="inbox-view" className="min-w-0 flex-1 overflow-y-auto">
-      <div className="mx-auto w-full max-w-4xl px-8 py-8">
-        <h2 className="text-[26px] font-semibold tracking-tight text-ink-strong">Inbox</h2>
-        <p className="mb-7 mt-1 text-sm text-ink-secondary">
-          Decisions waiting for you, what you have sent, and what was added automatically.
-        </p>
-
+    <Screen testId="inbox-view" title="Inbox" count={loading ? undefined : toDecide > 0 ? `${toDecide} to decide` : "Nothing to decide"}>
         {error && (
-          <div role="alert" className="mb-3 rounded-md border border-diag-conflict/40 bg-tint-conflict px-3 py-2 text-xs text-diag-conflict-soft">
+          <div role="alert" className="mb-4 notice notice-bad">
             {error}
           </div>
         )}
         {notice && (
-          <div role="status" className="mb-3 rounded-md border border-diag-approved/30 bg-tint-approved px-3 py-2 text-xs text-diag-approved">
+          <div role="status" className="mb-4 notice notice-ok">
             {notice}
           </div>
         )}
 
         {loading ? (
-          <p className="text-sm text-ink-muted">Loading…</p>
+          <p className="text-ink-muted">Loading…</p>
         ) : (
           <div className="flex flex-col">
             <Section id="proposals" title="Your assistant is asking" count={proposed.length} empty="Nothing to approve for your assistant.">
               {proposed.map((p) => (
-                <li key={p.proposal_id} data-testid={`proposal-${p.proposal_id}`} className={`${rowBase} flex items-center justify-between gap-4`}>
-                  <div className="min-w-0">
+                <li key={p.proposal_id} data-testid={`proposal-${p.proposal_id}`} className={`${rowBase} ${rowMain} items-center`}>
+                  <div className={rowText}>
                     <div className="font-medium text-ink-strong">{p.title}</div>
-                    <div className="mt-1 text-xs text-ink-secondary">
+                    <div className="text-xs text-ink-secondary">
                       {p.item_count} {p.item_count === 1 ? "item" : "items"}
                       {p.skill ? ` from ${p.skill}` : ""}, {formatDay(p.created_at)}
                       {p.status === "saving" ? ". You approved this and it is still being saved." : ""}
                     </div>
                   </div>
-                  <a href={proposalHref(p.proposal_id)} className={`${btnPrimary} shrink-0`}>
+                  <a href={proposalHref(p.proposal_id)} className="btn btn-primary">
                     {p.status === "saving" ? "Open" : "Review"}
                   </a>
                 </li>
@@ -649,14 +671,17 @@ export function InboxView({ auth, me, entities, dataEpoch, onMutated, focusItem 
                     tabIndex={-1}
                     className={rowClass(s.id)}
                   >
-                    <div className="text-ink-strong">
-                      <LinkedText text={s.summary} />
+                    <div className={rowMain}>
+                    <div className={rowText}>
+                      <div className="font-medium text-ink-strong">
+                        <LinkedText text={shortSummary(s.summary, corroboration)} />
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-3 text-xs text-ink-secondary">
+                        <span>{suggestionLabel(s.kind)}</span>
+                        {corroboration && <span data-testid="corroboration">{corroboration}</span>}
+                      </div>
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
-                      <span className="tag tag-plain">{suggestionLabel(s.kind)}</span>
-                      {corroboration && <span data-testid="corroboration">{corroboration}</span>}
-                    </div>
-                    <div className="mt-2 flex justify-end gap-2">
+                    <div className={rowActions}>
                       <button type="button" disabled={busy === `s:${s.id}`} data-testid={`suggestion-dismiss-${s.id}`} onClick={() => void act(s, "dismiss")} className={btnQuiet}>
                         Dismiss
                       </button>
@@ -664,8 +689,9 @@ export function InboxView({ auth, me, entities, dataEpoch, onMutated, focusItem 
                         Snooze
                       </button>
                       <button type="button" disabled={busy === `s:${s.id}`} data-testid={`suggestion-accept-${s.id}`} onClick={() => void act(s, "accept")} className={btnPrimary}>
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" /> Accept
+                        <Check className="h-3.5 w-3.5 text-accent" aria-hidden="true" /> Accept
                       </button>
+                    </div>
                     </div>
                   </li>
                 );
@@ -680,8 +706,11 @@ export function InboxView({ auth, me, entities, dataEpoch, onMutated, focusItem 
               <Section id="findings" title="Found by agents" count={findings.length} empty="Nothing reported by hosted agents.">
                 {findings.map((f) => (
                   <li key={f.id} data-testid={`finding-${f.id}`} data-inbox-item={f.id} tabIndex={-1} className={rowClass(f.id)}>
+                    <div className={rowMain}>
+                    <div className={rowText}>
                     <div className="font-medium text-ink-strong">{f.title}</div>
-                    <div className="mt-0.5 text-xs text-ink-secondary">
+                    <div className="text-xs text-ink-secondary">
+                      {f.agent_name} for {f.unit_name}, {formatDay(f.created_at)}. About{" "}
                       {f.about.map((a, i) => (
                         <span key={a.id}>
                           {i > 0 && " and "}
@@ -695,22 +724,8 @@ export function InboxView({ auth, me, entities, dataEpoch, onMutated, focusItem 
                         </span>
                       ))}
                     </div>
-                    {f.changed ? (
-                      <p className="mt-1.5 text-ink-secondary">This has changed since it was reported. See whether it is still needed.</p>
-                    ) : (
-                      <>
-                        <p className="mt-1.5 text-ink-primary">{f.summary}</p>
-                        {f.evidence.map((e, i) => (
-                          <blockquote key={`${e.id}${i}`} className="mt-1.5 border-l-2 border-line/20 pl-3 text-ink-secondary">
-                            {e.quote}
-                          </blockquote>
-                        ))}
-                      </>
-                    )}
-                    <div className="mt-2.5 flex items-center gap-2">
-                      <span className="mr-auto text-xs text-ink-muted">
-                        {f.agent_name} for {f.unit_name}, {formatDay(f.created_at)}
-                      </span>
+                    </div>
+                    <div className={rowActions}>
                       <button
                         type="button"
                         disabled={busy === f.id}
@@ -727,33 +742,36 @@ export function InboxView({ auth, me, entities, dataEpoch, onMutated, focusItem 
                         onClick={() => void run(f.id, "Marked as dealt with", () => agentsApi.decide(auth, f.id, "done"))}
                         className={btnPrimary}
                       >
-                        <Check className="h-3.5 w-3.5" aria-hidden="true" /> Dealt with
+                        <Check className="h-3.5 w-3.5 text-accent" aria-hidden="true" /> Dealt with
                       </button>
                     </div>
+                    </div>
+                    {f.changed ? (
+                      <p className="mt-1 max-w-3xl text-ink-secondary">This has changed since it was reported. See whether it is still needed.</p>
+                    ) : (
+                      <>
+                        <p className="mt-1 max-w-3xl text-ink-primary">{f.summary}</p>
+                        {f.evidence.map((e, i) => (
+                          <blockquote key={`${e.id}${i}`} className="mt-1 max-w-3xl border-l-2 pl-3 text-ink-secondary">
+                            {e.quote}
+                          </blockquote>
+                        ))}
+                      </>
+                    )}
                   </li>
                 ))}
               </Section>
             )}
 
-            <Section id="sent" title="Sent by you" count={sentElsewhere.length} empty="Nothing sent lately.">
-              {sentElsewhere.map(sentRow)}
-            </Section>
-
-            <Section id="conflicts" title="Sources disagree" count={inbox.conflicts.length} empty="None in your team's notes. Pages with a warning sign show their own.">
-              {inbox.conflicts.map(conflictRow)}
-            </Section>
-
-            <Section id="automerges" title="Added automatically" count={inbox.recent_auto_merges.length} empty="Nothing recently.">
-              {inbox.recent_auto_merges.map(mergedRow)}
-            </Section>
-
             <Section id="quarantine" testId="triage-queue" title="Not yet verified" count={quarantine.length} empty="No unverified facts.">
               {quarantine.map((item) => (
                 <li key={item.claim_id} data-testid={`triage-item-${item.claim_id}`} className={rowClass(item.claim_id)}>
+                  <div className={rowMain}>
+                  <div className={rowText}>
                   <div className="font-medium text-ink-strong">
                     {item.predicate === "page_request" ? "Page wanted" : humanize(item.predicate)}: {item.object_value}
                   </div>
-                  <div className="mt-1 text-xs text-ink-secondary">
+                  <div className="text-xs text-ink-secondary">
                     About{" "}
                     {item.subject_canonical_key ? (
                       <a href={pageHref(item.subject_canonical_key)} className="link">
@@ -769,12 +787,13 @@ export function InboxView({ auth, me, entities, dataEpoch, onMutated, focusItem 
                     , {formatDay(item.recorded_at)}
                   </div>
                   {item.evidence_redacted && (
-                    <div data-testid="redacted-evidence-stub" className="mt-2 flex items-center gap-1.5 text-xs text-ink-secondary">
+                    <div data-testid="redacted-evidence-stub" className="mt-1 flex items-center gap-1.5 text-xs text-ink-secondary">
                       <Lock className="h-3 w-3" aria-hidden="true" />
                       {item.evidence_redaction_label || "Restricted — Request Access"}
                     </div>
                   )}
-                  <div className="mt-2.5 flex items-center justify-end gap-2">
+                  </div>
+                  <div className={rowActions}>
                     {steward ? (
                       <>
                         <button
@@ -808,7 +827,7 @@ export function InboxView({ auth, me, entities, dataEpoch, onMutated, focusItem 
                             }
                             className={btnPrimary}
                           >
-                            <Check className="h-3.5 w-3.5" aria-hidden="true" /> Approve
+                            <Check className="h-3.5 w-3.5 text-accent" aria-hidden="true" /> Approve
                           </button>
                         )}
                       </>
@@ -816,12 +835,25 @@ export function InboxView({ auth, me, entities, dataEpoch, onMutated, focusItem 
                       <span className="text-xs text-ink-muted">Waiting for a steward</span>
                     )}
                   </div>
+                  </div>
                 </li>
               ))}
             </Section>
+
+            <Section id="sent" title="Sent by you" count={sentElsewhere.length} empty="Nothing sent lately.">
+              {sentElsewhere.map(sentRow)}
+            </Section>
+
+            <Section id="conflicts" title="Sources disagree" count={inbox.conflicts.length} empty="None in your team's notes. Pages with a warning sign show their own.">
+              {inbox.conflicts.map(conflictRow)}
+            </Section>
+
+            <Section id="automerges" title="Added automatically" count={inbox.recent_auto_merges.length} empty="Nothing recently.">
+              {inbox.recent_auto_merges.map(mergedRow)}
+            </Section>
+
           </div>
         )}
-      </div>
-    </div>
+    </Screen>
   );
 }

@@ -16,18 +16,19 @@ export function TopicPicker({ hierarchies, value, onChange }: TopicPickerProps) 
   const all = useMemo(() => flatten(hierarchies), [hierarchies]);
   const byId = useMemo(() => new Map(all.map((f) => [f.topic.id, f])), [all]);
   const shown = query.trim() ? all.filter((f) => matches(f.topic, query)) : all;
+  const several = (hierarchies?.hierarchies.length ?? 0) > 1;
   const toggle = (id: string) => onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id]);
 
   return (
     <div data-testid="topic-picker" className="space-y-2">
       {value.length > 0 && (
-        <ul aria-label="Chosen topics" className="flex flex-wrap gap-1.5">
+        <ul aria-label="Chosen topics" className="flex flex-wrap gap-1">
           {value.map((id) => {
             const label = byId.get(id)?.topic.label ?? id;
             return (
-              <li key={id} className="inline-flex items-center gap-1 rounded-full bg-tint-accent py-0.5 pl-2.5 pr-1 text-[12px] text-accent">
+              <li key={id} className="inline-flex items-center gap-1 min-h-6 rounded border border-line/[0.14] pl-1.5 pr-0.5 text-xs text-ink-primary">
                 {label}
-                <button type="button" aria-label={`Remove ${label}`} onClick={() => toggle(id)} className="rounded-full p-0.5 hover:bg-line/[0.12]">
+                <button type="button" aria-label={`Remove ${label}`} onClick={() => toggle(id)} className="rounded p-1 text-ink-muted hover:bg-line/[0.08] hover:text-ink-strong">
                   <X className="h-3 w-3" aria-hidden="true" />
                 </button>
               </li>
@@ -51,8 +52,8 @@ export function TopicPicker({ hierarchies, value, onChange }: TopicPickerProps) 
           const why = matchedSynonym(f.topic, query);
           return (
             <div key={f.topic.id}>
-              {f.hierarchyId !== shown[i - 1]?.hierarchyId && (
-                <p className="px-3 pb-0.5 pt-2 text-xs font-semibold text-ink-muted">{f.hierarchyLabel}</p>
+              {several && f.hierarchyId !== shown[i - 1]?.hierarchyId && (
+                <p className="px-3 pb-0.5 pt-2 text-xs font-medium text-ink-muted">{f.hierarchyLabel}</p>
               )}
               <label
                 className="flex cursor-pointer items-center gap-2 px-3 py-1 text-[13px] text-ink-primary hover:bg-line/[0.06]"

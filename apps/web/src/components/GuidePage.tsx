@@ -6,6 +6,7 @@ import { formatWallSideLabel } from "../utils/platform";
 import { readInline, readMarkdown } from "../utils/markdown";
 import { resolveLink, topicHref } from "../utils/wikiLinks";
 import { LinkedText, useLinkIndex } from "./LinkedText";
+import { ScreenBar } from "./Screen";
 
 function Words({ text }: { text: string }) {
   const index = useLinkIndex();
@@ -48,48 +49,51 @@ export function GuidePage({ id, auth, topics, dataEpoch }: { id: string; auth: A
 
   if (error)
     return (
-      <div role="alert" className="p-8 text-sm text-ink-primary">
+      <div role="alert" className="p-6 text-ink-primary">
         {error}
         <div className="mt-2">
           <a href="#/" className="link">Back to all pages</a>
         </div>
       </div>
     );
-  if (!guide) return <div className="p-8 text-sm text-ink-muted">Loading guide…</div>;
+  if (!guide) return <div className="p-6 text-ink-muted">Loading guide…</div>;
   const filed = topics.filter((t) => guide.topics.includes(t.slug));
   return (
     <article data-testid="guide-page" className="min-w-0 flex-1 overflow-y-auto">
-      <div className="mx-auto w-full max-w-4xl px-8 py-8">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-[13px] text-ink-secondary">
-          <a href="#/" className="hover:text-ink-strong hover:underline">Home</a>
-          <ChevronRight className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
-          <span>Guides</span>
-        </nav>
-        <h2 className="mt-3 text-[28px] font-semibold leading-tight tracking-tight text-ink-strong">{guide.title}</h2>
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px]">
-          <span className="tag tag-plain">Guide</span>
-          <span className={`tag ${guide.wall_side === "private_side" ? "tag-warn" : "tag-plain"}`}>
+      <div className="sticky top-0 z-10 bg-obsidian-canvas">
+        <ScreenBar>
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-ink-secondary">
+            <a href="#/" className="hover:text-ink-strong hover:underline">Home</a>
+            <ChevronRight className="h-3 w-3 text-ink-muted" aria-hidden="true" />
+            <span>Guides</span>
+          </nav>
+        </ScreenBar>
+      </div>
+      <div className="w-full max-w-4xl px-4 pb-12 pt-5 sm:px-6">
+        <h2 className="text-xl font-semibold leading-7 tracking-[-0.01em] text-ink-strong">{guide.title}</h2>
+        <p className="mt-1 text-ink-secondary">
+          <span className={guide.wall_side === "private_side" ? "tag tag-warn" : undefined}>
             {guide.wall_side === "private_side" && <Lock className="h-3 w-3" aria-hidden="true" />}
             {formatWallSideLabel(guide.wall_side)}
           </span>
-        </div>
+        </p>
         {filed.length > 0 && (
-          <nav aria-label="Topics" className="mt-3 flex flex-wrap gap-1.5">
+          <nav aria-label="Topics" className="mt-2 flex flex-wrap gap-1">
             {filed.map((t) => (
               <a key={t.topic_id} href={topicHref(t.slug)} className="chip">{t.pref_label}</a>
             ))}
           </nav>
         )}
-        <div className="mt-6 space-y-4 break-words text-[15px] leading-relaxed text-ink-primary">
+        <div className="mt-5 space-y-3 break-words text-sm leading-[22px] text-ink-primary">
           {blocks.map((b, i) => {
             if (b.type === "heading")
-              return <h3 key={i} className={`pt-3 font-semibold text-ink-strong ${b.level <= 2 ? "text-lg" : "text-[15px]"}`}><Words text={b.text} /></h3>;
+              return <h3 key={i} className={`pt-3 font-semibold text-ink-strong ${b.level <= 2 ? "text-[15px]" : "text-sm"}`}><Words text={b.text} /></h3>;
             if (b.type === "code")
               return <pre key={i} tabIndex={0} className="overflow-x-auto rounded-md bg-obsidian-surface p-3 font-mono text-xs">{b.text}</pre>;
             if (b.type === "text") return <p key={i}><Words text={b.text} /></p>;
             const List = b.ordered ? "ol" : "ul";
             return (
-              <List key={i} className={`space-y-1.5 pl-5 ${b.ordered ? "list-decimal" : "list-disc"}`}>
+              <List key={i} className={`space-y-1 pl-5 marker:text-ink-muted ${b.ordered ? "list-decimal" : "list-disc"}`}>
                 {b.items.map((t, n) => <li key={n}><Words text={t} /></li>)}
               </List>
             );

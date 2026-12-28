@@ -177,7 +177,7 @@ export function HistoryPanel({ entityId, auth, dataEpoch, onMutated }: HistoryPa
           {targets.length > 1 && (
             <select
               aria-label="Show the history of"
-              className="w-full rounded border border-line/[0.08] bg-obsidian-canvas px-2 py-1 text-xs text-ink-primary"
+              className="field w-full"
               value={target ? `${target.type}::${target.id}` : ""}
               onChange={(e) => {
                 const [type, ...rest] = e.target.value.split("::");
@@ -191,10 +191,10 @@ export function HistoryPanel({ entityId, auth, dataEpoch, onMutated }: HistoryPa
               ))}
             </select>
           )}
-          {msg && <div className="rounded border border-line/[0.08] bg-obsidian-canvas px-2 py-1 text-xs text-ink-secondary">{msg}</div>}
+          {msg && <div className="notice">{msg}</div>}
 
           {history && (
-            <div className="relative rounded border border-line/[0.06] bg-obsidian-canvas" style={{ height: graphH }}>
+            <div className="relative border-y" style={{ height: graphH }}>
               <svg className="absolute left-0 top-0" width={52} height={graphH} aria-hidden>
                 {/* main lane */}
                 {rows.some((r) => r.kind === "version") && (
@@ -204,7 +204,7 @@ export function HistoryPanel({ entityId, auth, dataEpoch, onMutated }: HistoryPa
                     y1={ROW_H / 2 + Math.max(0, rows.findIndex((r) => r.kind === "version")) * ROW_H}
                     y2={graphH - ROW_H / 2}
                     stroke={tok("line", 0.3)}
-                    strokeWidth={2}
+                    strokeWidth={1.5}
                   />
                 )}
                 {rows.map((r, i) => {
@@ -220,7 +220,7 @@ export function HistoryPanel({ entityId, auth, dataEpoch, onMutated }: HistoryPa
                         r={DOT_R}
                         fill={sel ? tok("diag-upstream") : reverted ? tok("obsidian-elevated") : tok("ink-secondary")}
                         stroke={r.v.is_head ? tok("diag-upstream") : tok("ink-muted")}
-                        strokeWidth={2}
+                        strokeWidth={1.5}
                       />
                     );
                   }
@@ -233,10 +233,10 @@ export function HistoryPanel({ entityId, auth, dataEpoch, onMutated }: HistoryPa
                         d={`M ${LANE_X[0]} ${by} C ${LANE_X[0]} ${by - ROW_H / 2}, ${LANE_X[1]} ${y + ROW_H / 2}, ${LANE_X[1]} ${y}`}
                         fill="none"
                         stroke={color}
-                        strokeWidth={2}
+                        strokeWidth={1.5}
                         strokeDasharray={r.p.status === "proposed" ? undefined : "3 3"}
                       />
-                      <circle cx={LANE_X[1]} cy={y} r={DOT_R} fill={tok("obsidian-canvas")} stroke={color} strokeWidth={2} />
+                      <circle cx={LANE_X[1]} cy={y} r={DOT_R} fill={tok("obsidian-canvas")} stroke={color} strokeWidth={1.5} />
                     </g>
                   );
                 })}
@@ -285,7 +285,7 @@ export function HistoryPanel({ entityId, auth, dataEpoch, onMutated }: HistoryPa
 
           {/* Proposal detail with approve / reject */}
           {proposal && (
-            <div className="space-y-1.5 rounded border border-diag-downstream-soft/30 bg-obsidian-elevated p-2">
+            <div className="notice space-y-2">
               <div className="text-xs font-medium text-ink-strong">{proposal.title}</div>
               {proposal.reason && <div className="text-xs text-ink-secondary">{proposal.reason}</div>}
               {proposal.items.map((it) => (
@@ -304,17 +304,17 @@ export function HistoryPanel({ entityId, auth, dataEpoch, onMutated }: HistoryPa
                     disabled={busy || !proposal.can_approve}
                     title={proposal.can_approve ? "" : `Needs ${proposal.approvers.join(" + ")}`}
                     onClick={() => void act(() => versionsApi.approve(auth, proposal.change_id), "Approved")}
-                    className="rounded border border-diag-approved/40 px-2 py-0.5 text-xs text-diag-approved disabled:opacity-40"
+                    className="btn btn-primary btn-sm"
                   >
                     Approve
                   </button>
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => void act(() => versionsApi.reject(auth, proposal.change_id), "Rejected")}
-                    className="rounded border border-diag-conflict-soft/40 px-2 py-0.5 text-xs text-diag-conflict-soft disabled:opacity-40"
+                    onClick={() => void act(() => versionsApi.reject(auth, proposal.change_id), proposal.author_id === auth.userId ? "Withdrawn" : "Turned down")}
+                    className="btn btn-secondary btn-sm"
                   >
-                    {proposal.author_id === auth.userId ? "Withdraw" : "Reject"}
+                    {proposal.author_id === auth.userId ? "Withdraw" : "Turn down"}
                   </button>
                 </div>
               )}
@@ -323,7 +323,7 @@ export function HistoryPanel({ entityId, auth, dataEpoch, onMutated }: HistoryPa
 
           {/* Redline of the selected version(s) */}
           {!proposal && diff && (
-            <div className="space-y-1.5 rounded border border-line/[0.06] bg-obsidian-elevated p-2 text-xs" data-testid="history-diff">
+            <div className="space-y-2 pt-1 text-[13px]" data-testid="history-diff">
               <div className="flex items-center justify-between text-xs text-ink-muted">
                 <span>
                   {diff.from_version ? `v${diff.from_version} → v${diff.to_version}` : `v${diff.to_version} (first version)`}
@@ -334,7 +334,7 @@ export function HistoryPanel({ entityId, auth, dataEpoch, onMutated }: HistoryPa
                     type="button"
                     disabled={busy}
                     onClick={() => void act(() => versionsApi.revert(auth, head.change_id), "Undone")}
-                    className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded border border-line/[0.1] px-1.5 py-0.5 text-ink-primary hover:border-line/[0.3]"
+                    className="btn btn-secondary btn-sm"
                   >
                     <RotateCcw className="h-3 w-3" /> Undo this change
                   </button>
@@ -344,9 +344,11 @@ export function HistoryPanel({ entityId, auth, dataEpoch, onMutated }: HistoryPa
                 <div className="text-ink-secondary">{diff.message}</div>
               ) : (
                 <>
-                  {diff.redline.length > 0 && <Redline segments={diff.redline} />}
-                  <details open={diff.from_version != null}>
-                    <summary className="cursor-pointer text-ink-secondary">Details</summary>
+                  {/* The first version changed nothing, so its words are shown plainly */}
+                  {diff.redline.length > 0 &&
+                    (diff.from_version ? <Redline segments={diff.redline} /> : <p className="whitespace-pre-wrap text-ink-primary">{diff.redline.map((s) => s.text).join("")}</p>)}
+                  <details open={diff.from_version != null} className="disclosure">
+                    <summary>Details</summary>
                   <div className="mt-1"><ChangedFields changes={diff.changes.filter((c) => c.field !== diff.text_field).slice(0, 12)} /></div>
                   </details>
                 </>

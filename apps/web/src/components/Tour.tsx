@@ -171,12 +171,12 @@ export function Tour({ startIndex = 0, samplePageKey, searchShortcut, onNavigate
             left: rect.left - PAD,
             width: rect.width + PAD * 2,
             height: rect.height + PAD * 2,
-            boxShadow: "0 0 0 9999px rgb(0 0 0 / 0.58)",
+            boxShadow: "0 0 0 9999px rgb(0 0 0 / 0.4)",
             transition,
           }}
         />
       ) : (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/60" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/40" />
       )}
 
       <div
@@ -187,7 +187,7 @@ export function Tour({ startIndex = 0, samplePageKey, searchShortcut, onNavigate
         aria-describedby="tour-body"
         data-testid="tour-card"
         data-centred={placement.centred ? "true" : "false"}
-        className="absolute rounded-xl border border-line/20 bg-obsidian-surface p-5 shadow-2xl"
+        className="absolute rounded-lg border border-line/[0.14] bg-obsidian-canvas p-4 shadow-xl"
         style={{ top: placement.top, left: placement.left, width: CARD_WIDTH, maxWidth: "calc(100vw - 32px)", transition }}
       >
         <div className="flex items-start justify-between gap-3">
@@ -203,15 +203,15 @@ export function Tour({ startIndex = 0, samplePageKey, searchShortcut, onNavigate
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        <h2 id="tour-title" className="mt-1 text-lg font-semibold tracking-tight text-ink-strong">
+        <h2 id="tour-title" className="text-sm font-semibold text-ink-strong">
           {step.title}
         </h2>
-        <p id="tour-body" className="mt-2 text-sm leading-relaxed text-ink-soft2">
+        <p id="tour-body" className="mt-1 text-[13px] leading-5 text-ink-primary">
           {stepBody(step, searchShortcut)}
         </p>
 
-        <div className="mt-5 flex items-center justify-between gap-2">
-          <button type="button" data-testid="tour-skip" onClick={() => dispatch("skip")} className="btn btn-quiet">
+        <div className="mt-4 flex items-center justify-between gap-2">
+          <button type="button" data-testid="tour-skip" onClick={() => dispatch("skip")} className="btn btn-quiet -ml-2.5">
             Skip tour
           </button>
           <div className="flex items-center gap-2">

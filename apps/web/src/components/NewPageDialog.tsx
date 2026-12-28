@@ -71,7 +71,7 @@ export function NewPageDialog({ auth, typeParents, hierarchies, onClose, onSent 
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4"
       onMouseDown={(e) => e.target === e.currentTarget && !title && !summary && onClose()}
     >
       <div
@@ -79,20 +79,20 @@ export function NewPageDialog({ auth, typeParents, hierarchies, onClose, onSent 
         aria-modal="true"
         aria-label="New page"
         data-testid="new-page-dialog"
-        className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-lg border border-line/[0.12] bg-obsidian-canvas shadow-2xl"
+        className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-lg border border-line/[0.14] bg-obsidian-canvas shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-line/[0.1] px-5 py-3.5">
-          <h2 className="flex items-center gap-2 text-base font-semibold text-ink-strong">
+        <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b pl-4 pr-2">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-ink-strong">
             <FilePlus className="h-4 w-4 text-ink-secondary" aria-hidden="true" /> New page
           </h2>
-          <button type="button" aria-label="Close" onClick={onClose} className="rounded p-1 text-ink-muted hover:bg-line/[0.08] hover:text-ink-strong">
+          <button type="button" aria-label="Close" onClick={onClose} className="btn-icon">
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="overflow-y-auto p-5 text-[13px]">
+        <div className="overflow-y-auto p-4 text-[13px]">
           {error && (
-            <div role="alert" className="mb-4 rounded-md border border-diag-conflict/40 bg-tint-conflict px-3 py-2 text-diag-conflict-soft">
+            <div role="alert" className="mb-4 notice notice-bad">
               {error}
             </div>
           )}
@@ -125,16 +125,16 @@ export function NewPageDialog({ auth, typeParents, hierarchies, onClose, onSent 
             </p>
           ) : (
             <form onSubmit={(e) => void send(e)} className="space-y-4">
-              <label className="block space-y-1 text-ink-primary">
+              <label className="flex flex-col gap-1 text-ink-primary">
                 Title
                 <input type="text" required autoFocus maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} data-testid="new-page-title" className="field w-full" />
               </label>
-              <label className="block space-y-1 text-ink-primary">
+              <label className="flex flex-col gap-1 text-ink-primary">
                 What it is about
                 <textarea required rows={4} maxLength={4000} value={summary} onChange={(e) => setSummary(e.target.value)} data-testid="new-page-summary" className="field h-auto w-full py-2" />
               </label>
               <div className="grid gap-4 sm:grid-cols-2">
-                <label className="block space-y-1 text-ink-primary">
+                <label className="flex flex-col gap-1 text-ink-primary">
                   Kind of page
                   <select required value={kind} onChange={(e) => setKind(e.target.value)} data-testid="new-page-kind" className="field w-full">
                     <option value="">Choose a kind</option>
@@ -149,7 +149,7 @@ export function NewPageDialog({ auth, typeParents, hierarchies, onClose, onSent 
                     ))}
                   </select>
                 </label>
-                <label className="block space-y-1 text-ink-primary">
+                <label className="flex flex-col gap-1 text-ink-primary">
                   Who can read it
                   <select required value={home} onChange={(e) => setHome(e.target.value)} data-testid="new-page-home" className="field w-full">
                     <option value="">Choose a team</option>
@@ -162,7 +162,7 @@ export function NewPageDialog({ auth, typeParents, hierarchies, onClose, onSent 
                 </label>
               </div>
               {hierarchies?.hierarchies.some((h) => h.topics.length > 0) && (
-                <div className="space-y-1 text-ink-primary">
+                <div className="flex flex-col gap-1 text-ink-primary">
                   <p>Topics (optional)</p>
                   <TopicPicker hierarchies={hierarchies} value={topics} onChange={setTopics} />
                 </div>
@@ -172,12 +172,12 @@ export function NewPageDialog({ auth, typeParents, hierarchies, onClose, onSent 
                 {options.wall_side === "private_side" && " Only private-side colleagues will be able to read this one."}
                 {options.wall_side === "above_the_wall" && " Because of your compliance role, only colleagues above the wall will be able to read this one."}
               </p>
-              <div className="flex gap-2">
-                <button type="submit" disabled={busy || !ready} data-testid="new-page-send" className="btn btn-primary">
-                  Send for approval
-                </button>
+              <div className="flex justify-end gap-2">
                 <button type="button" onClick={onClose} className="btn btn-secondary">
                   Cancel
+                </button>
+                <button type="submit" disabled={busy || !ready} data-testid="new-page-send" className="btn btn-primary">
+                  Send for approval
                 </button>
               </div>
             </form>

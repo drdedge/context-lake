@@ -17,7 +17,6 @@
   display: none;
 }
 /* Nobody has used the demo's wiki yet, so its counts would all be zero, and its firm hosts no agents. */
-[data-testid="nav-usage"],
-[data-testid="nav-agents"] {
+nav[aria-label="Primary"] > div:has([data-testid="nav-usage"]) {
   display: none;
 }

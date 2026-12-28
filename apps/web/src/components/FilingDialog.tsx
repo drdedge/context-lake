@@ -47,23 +47,23 @@ export function FilingDialog({ auth, hierarchies, pageKey, pageTitle, current, o
   };
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4" onMouseDown={(e) => e.target === e.currentTarget && !changed && onClose()}>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4" onMouseDown={(e) => e.target === e.currentTarget && !changed && onClose()}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Edit topics"
         data-testid="filing-dialog"
-        className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-lg border border-line/[0.12] bg-obsidian-canvas shadow-2xl"
+        className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-lg border border-line/[0.14] bg-obsidian-canvas shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-line/[0.1] px-5 py-3.5">
-          <h2 className="text-base font-semibold text-ink-strong">Topics for {pageTitle}</h2>
-          <button type="button" aria-label="Close" onClick={onClose} className="rounded p-1 text-ink-muted hover:bg-line/[0.08] hover:text-ink-strong">
+        <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b pl-4 pr-2">
+          <h2 className="min-w-0 truncate text-sm font-semibold text-ink-strong">Topics for {pageTitle}</h2>
+          <button type="button" aria-label="Close" onClick={onClose} className="btn-icon">
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        <div className="space-y-4 overflow-y-auto p-5 text-[13px]">
+        <div className="space-y-4 overflow-y-auto p-4 text-[13px]">
           {error && (
-            <div role="alert" className="rounded-md border border-diag-conflict/40 bg-tint-conflict px-3 py-2 text-diag-conflict-soft">
+            <div role="alert" className="notice notice-bad">
               {error}
             </div>
           )}
@@ -89,12 +89,12 @@ export function FilingDialog({ auth, hierarchies, pageKey, pageTitle, current, o
           ) : (
             <>
               <TopicPicker hierarchies={hierarchies} value={chosen} onChange={setChosen} />
-              <div className="flex gap-2">
-                <button type="button" disabled={busy || !changed} onClick={() => void save()} data-testid="filing-save" className="btn btn-primary">
-                  Save topics
-                </button>
+              <div className="flex justify-end gap-2">
                 <button type="button" onClick={onClose} className="btn btn-secondary">
                   Cancel
+                </button>
+                <button type="button" disabled={busy || !changed} onClick={() => void save()} data-testid="filing-save" className="btn btn-primary">
+                  Save topics
                 </button>
               </div>
             </>
