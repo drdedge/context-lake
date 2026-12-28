@@ -152,6 +152,7 @@ Written by `python scripts/third_party.py`; do not edit by hand. The licence is 
 | @esbuild/win32-arm64 | 0.25.12 | MIT | build and tests only |
 | @esbuild/win32-ia32 | 0.25.12 | MIT | build and tests only |
 | @esbuild/win32-x64 | 0.25.12 | MIT | build and tests only |
+| @fontsource-variable/inter | 5.3.2 | OFL-1.1 | the web app |
 | @jridgewell/gen-mapping | 0.3.13 | MIT | build and tests only |
 | @jridgewell/remapping | 2.3.5 | MIT | build and tests only |
 | @jridgewell/resolve-uri | 3.1.3 | MIT | build and tests only |

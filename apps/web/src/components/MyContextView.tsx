@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { api, ApiError } from "../api/client";
 import { PromoteDialog } from "./PromoteDialog";
+import { Segments } from "./Screen";
 import { humanize, statusLabel } from "../utils/labels";
 import type {
   AuthContextState,
@@ -64,6 +65,7 @@ export function MyContextView({
   const [noteContent, setNoteContent] = useState("");
   const [noteTags, setNoteTags] = useState("");
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   // Compare & Promote state
   const [compareResult, setCompareResult] =
@@ -115,6 +117,8 @@ export function MyContextView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auth.userId, auth.channelMode, auth.actorMode]);
 
+  useEffect(() => setDeleting(false), [activeNoteId]);
+
   const selectNote = (n: MemoryDTO) => {
     setActiveNoteId(n.memory_id);
     setNoteKey(n.key);
@@ -136,6 +140,16 @@ export function MyContextView({
     setCompareResult(null);
     setStatusBanner(null);
   };
+
+  const open = notes.find((n) => n.memory_id === activeNoteId);
+  /** Nothing to save until something differs from the note as it was last saved. */
+  const edited =
+    !open ||
+    noteKey !== open.key ||
+    noteContent !== open.content ||
+    noteScope !== open.scope_type ||
+    noteSkillId !== (open.skill_id || "") ||
+    noteTags !== (open.tags || []).join(", ");
 
   const filteredNotes = useMemo(() => {
     if (scopeFilter === "all") return notes;
@@ -278,8 +292,8 @@ export function MyContextView({
         data-testid="memory-disabled-state"
         className="flex flex-1 items-center justify-center bg-obsidian-canvas p-8"
       >
-        <div className="flex items-center gap-2.5 rounded-lg border border-line/[0.08] bg-obsidian-surface px-4 py-3 text-sm text-ink-secondary">
-          <Lock className="h-4 w-4 text-diag-downstream-soft" />
+        <div className="flex items-center gap-2.5 text-ink-secondary">
+          <Lock className="h-4 w-4 text-ink-muted" aria-hidden="true" />
           <span>
             {disabledReason || "Your notes are hidden in shared channels"}
           </span>
@@ -291,28 +305,28 @@ export function MyContextView({
   return (
     <div
       data-testid="my-context-view"
-      className="flex min-h-0 min-w-0 flex-1 overflow-hidden bg-obsidian-canvas"
+      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-obsidian-canvas md:flex-row md:overflow-hidden"
     >
       {/* Left Pane: Watchlist Alerts + Personal Notes List */}
-      <div className="flex w-80 shrink-0 flex-col border-r border-line/[0.08] bg-obsidian-canvas">
+      <div className="flex shrink-0 flex-col border-b md:w-80 md:border-b-0 md:border-r">
         {/* Pages you watch */}
         <section
           aria-label="Pages you watch"
           data-testid="watchlist-section"
-          className="border-b border-line/[0.08] p-3"
+          className="order-3 max-h-[45%] shrink-0 overflow-y-auto border-t px-3 py-2 sm:px-5"
         >
-          <div className="mb-2 flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-xs font-medium text-ink-strong">
-              <Bell className="h-3.5 w-3.5 text-diag-downstream-soft" />
+          <div className="flex h-7 items-center justify-between px-1">
+            <span className="flex items-center gap-2 font-semibold text-ink-strong">
+              <Bell className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
               Pages you watch
             </span>
             <span className="text-xs tabular-nums text-ink-muted">
-              {watchlist?.alerts?.length ?? 0}
+              {watchlist ? watchlist.entity_ids.length + watchlist.topic_ids.length : ""}
             </span>
           </div>
 
           {/* Live Enterprise Conflict / Change Alerts */}
-          <div data-testid="watchlist-alerts" className="space-y-1.5">
+          <div data-testid="watchlist-alerts">
             {watchlist?.alerts && watchlist.alerts.length > 0 ? (
               watchlist.alerts.slice(0, 4).map((alert) => (
                 <button
@@ -325,10 +339,10 @@ export function MyContextView({
                       alert.target_id;
                     if (target) onSelectEntity(target);
                   }}
-                  className="flex w-full items-start gap-2 rounded-md border border-line/[0.08] bg-obsidian-surface p-2 text-left text-xs hover:border-line/[0.18]"
+                  className="flex w-full items-start gap-2 rounded-md px-1 py-1 text-left hover:bg-line/[0.05]"
                 >
                   <span
-                    className={`mt-1 h-1.5 w-1.5 shrink-0 rounded-full ${
+                    className={`ml-1 mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full ${
                       alert.severity === "conflict"
                         ? "bg-diag-conflict"
                         : "bg-diag-downstream"
@@ -339,7 +353,7 @@ export function MyContextView({
                       {alert.title}
                     </div>
                     {alert.summary && (
-                      <div className="mt-0.5 line-clamp-1 text-xs text-ink-muted">
+                      <div className="line-clamp-1 text-xs text-ink-secondary">
                         {alert.summary}
                       </div>
                     )}
@@ -347,7 +361,7 @@ export function MyContextView({
                 </button>
               ))
             ) : (
-              <div className="rounded border border-line/[0.06] bg-obsidian-surface px-2.5 py-2 text-xs text-ink-muted">
+              <div className="px-1 py-1 text-ink-secondary">
                 No alerts on the pages you watch.
               </div>
             )}
@@ -355,19 +369,19 @@ export function MyContextView({
 
           {/* Watched Entities & Topics chips */}
           {watchlist && (
-            <div className="mt-2.5 space-y-1.5">
-              <div className="flex flex-wrap gap-1">
+            <div className="mt-2 space-y-2 px-1">
+              <div className="-mx-1">
                 {watchlist.entity_ids.map((eid) => {
                   const ent = entityMap.get(eid);
                   return (
                     <span
                       key={eid}
-                      className="inline-flex items-center gap-1 rounded border border-line/[0.08] bg-obsidian-elevated pl-2 pr-0.5 text-xs text-ink-primary"
+                      className="group flex h-7 items-center rounded-md pl-1 text-ink-primary hover:bg-line/[0.04]"
                     >
                       <button
                         type="button"
                         onClick={() => onSelectEntity(ent?.canonical_key || eid)}
-                        className="inline-flex min-h-6 max-w-[230px] items-center truncate hover:underline"
+                        className="flex min-w-0 flex-1 items-center text-left hover:underline"
                       >
                         <span className="truncate">
                           {ent?.display_name || eid}
@@ -377,7 +391,7 @@ export function MyContextView({
                         type="button"
                         aria-label={`Remove ${ent?.display_name || eid}`}
                         onClick={() => void handleRemoveWatchEntity(eid)}
-                        className="inline-flex min-h-6 min-w-6 items-center justify-center rounded text-ink-muted hover:bg-line/[0.08] hover:text-ink-strong"
+                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-ink-muted focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:hover)]:opacity-0 hover:bg-line/[0.08] hover:text-ink-strong"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -387,11 +401,9 @@ export function MyContextView({
                 {watchlist.topic_ids.map((tid) => {
                   const t = topicMap.get(tid);
                   return (
-                    <span
-                      key={tid}
-                      className="rounded border border-line/[0.08] bg-obsidian-surface px-1.5 py-0.5 text-xs text-diag-upstream"
-                    >
-                      {t?.pref_label || tid.replace(/^topic:/, "")}
+                    <span key={tid} className="flex h-7 items-center gap-2 pl-1 text-ink-primary">
+                      <span className="truncate">{t?.pref_label || tid.replace(/^topic:/, "")}</span>
+                      <span className="ml-auto pr-2 text-xs text-ink-secondary">Topic</span>
                     </span>
                   );
                 })}
@@ -402,7 +414,7 @@ export function MyContextView({
                   aria-label="Watch another page"
                   value={watchEntityToAdd}
                   onChange={(e) => setWatchEntityToAdd(e.target.value)}
-                  className="min-w-0 flex-1 rounded border border-line/[0.08] bg-obsidian-surface px-2 py-1 text-xs text-ink-primary"
+                  className="field min-w-0 flex-1"
                 >
                   <option value="">Watch another page…</option>
                   {entities
@@ -417,7 +429,7 @@ export function MyContextView({
                   type="button"
                   disabled={!watchEntityToAdd}
                   onClick={() => void handleAddWatchEntity()}
-                  className="rounded border border-line/[0.12] bg-obsidian-elevated px-2 py-1 text-xs font-medium text-ink-strong hover:bg-obsidian-hover disabled:opacity-40"
+                  className="btn btn-secondary"
                 >
                   Add
                 </button>
@@ -427,32 +439,25 @@ export function MyContextView({
         </section>
 
         {/* Notes list header */}
-        <div className="flex items-center justify-between border-b border-line/[0.08] px-3 py-2">
-          <div className="flex items-center gap-1">
-            {(["all", "user", "user_x_skill"] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setScopeFilter(s)}
-                className={`min-h-6 rounded px-2 py-0.5 text-xs font-medium ${
-                  scopeFilter === s
-                    ? "bg-obsidian-elevated text-ink-strong"
-                    : "text-ink-muted hover:text-ink-strong"
-                }`}
-              >
-                {s === "all" ? "All notes" : s === "user" ? "General" : "For a skill"}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            data-testid="new-note-btn"
-            onClick={startNewNote}
-            className="flex min-h-6 items-center gap-1 rounded bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-ink hover:bg-accent-hover"
-          >
-            <Plus className="h-3 w-3" />
+        <div className="flex h-12 shrink-0 items-center gap-2 border-b pl-4 pr-3 sm:pl-6">
+          <h2 className="text-sm font-semibold text-ink-strong">My notes</h2>
+          <span className="tabular-nums text-ink-secondary">{notes.length || ""}</span>
+          <button type="button" data-testid="new-note-btn" onClick={startNewNote} className="btn btn-secondary ml-auto">
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             New
           </button>
+        </div>
+        <div className="flex h-10 shrink-0 items-center border-b border-line/[0.06] px-2 sm:px-4">
+          <Segments
+            label="Which notes"
+            value={scopeFilter}
+            onChange={setScopeFilter}
+            options={(["all", "user", "user_x_skill"] as const).map((s) => ({
+              id: s,
+              label: s === "all" ? "All notes" : s === "user" ? "General" : "For a skill",
+              count: s === "all" ? undefined : notes.filter((n) => n.scope_type === s).length,
+            }))}
+          />
         </div>
 
         {/* Notes list */}
@@ -461,9 +466,9 @@ export function MyContextView({
           className="flex-1 divide-y divide-line/[0.06] overflow-y-auto"
         >
           {loading ? (
-            <div className="p-3 text-xs text-ink-muted">Loading…</div>
+            <div className="px-4 py-2 text-ink-muted sm:px-6">Loading…</div>
           ) : filteredNotes.length === 0 ? (
-            <div className="p-4 text-center text-xs text-ink-muted">
+            <div className="px-4 py-2 text-ink-secondary sm:px-6">
               No notes yet. Your assistant adds them as you work, or use New.
             </div>
           ) : (
@@ -475,26 +480,26 @@ export function MyContextView({
                   type="button"
                   data-testid={`memory-note-item-${note.key}`}
                   onClick={() => selectNote(note)}
-                  className={`block w-full px-3 py-2.5 text-left transition-colors ${
-                    selected ? "bg-obsidian-elevated" : "hover:bg-obsidian-surface"
+                  className={`block w-full px-4 py-2 text-left sm:pl-6 ${
+                    selected ? "bg-line/[0.06]" : "hover:bg-line/[0.03]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs font-medium text-ink-strong">
-                      {humanize(note.key)}
+                    <span className="truncate font-medium text-ink-strong">
+                      {note.key}
                     </span>
                     <span className="flex shrink-0 items-center gap-1">
                       {note.memory_type && (
                         <span
                           data-testid={`memory-type-badge-${note.key}`}
-                          className="rounded bg-obsidian-hover px-1 py-0.5 text-xs text-ink-secondary"
+                          className="text-xs text-ink-secondary"
                         >
                           {humanize(note.memory_type)}
                         </span>
                       )}
                     </span>
                   </div>
-                  <div className="mt-1 line-clamp-2 text-xs text-ink-secondary">
+                  <div className="line-clamp-2 text-xs text-ink-secondary">
                     {note.content}
                   </div>
                 </button>
@@ -510,7 +515,7 @@ export function MyContextView({
         className="flex min-w-0 flex-1 flex-col overflow-hidden bg-obsidian-canvas"
       >
         {/* Editor toolbar */}
-        <div className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line/[0.08] bg-obsidian-surface px-4 py-1.5">
+        <div className="flex min-h-12 shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-2 sm:px-6">
           <div className="flex items-center gap-2">
             <select
               aria-label="When to use this note"
@@ -519,7 +524,7 @@ export function MyContextView({
               onChange={(e) =>
                 setNoteScope(e.target.value as "user" | "user_x_skill")
               }
-              className="h-7 rounded border border-line/[0.08] bg-obsidian-canvas px-2 text-xs text-ink-strong"
+              className="field"
             >
               <option value="user">Used by all my assistants</option>
               <option value="user_x_skill">Used by one skill only</option>
@@ -530,7 +535,7 @@ export function MyContextView({
                 aria-label="Target skill"
                 value={noteSkillId}
                 onChange={(e) => setNoteSkillId(e.target.value)}
-                className="h-7 rounded border border-line/[0.08] bg-obsidian-canvas px-2 text-xs text-ink-strong"
+                className="field"
               >
                 <option value="">Select skill…</option>
                 {skills.map((s) => (
@@ -550,54 +555,60 @@ export function MyContextView({
                   data-testid="compare-note-btn"
                   disabled={comparing}
                   onClick={() => void handleCompare()}
-                  className="flex h-7 items-center gap-1 rounded border border-line/[0.08] bg-obsidian-elevated px-2.5 text-xs font-medium text-ink-primary hover:border-line/[0.2]"
+                  className="btn btn-quiet"
                 >
-                  <GitCompare className="h-3.5 w-3.5 text-diag-upstream" />
+                  <GitCompare className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{comparing ? "Comparing…" : "Compare with the wiki"}</span>
                 </button>
                 <button
                   type="button"
                   data-testid="promote-unit-btn"
                   onClick={() => setShowPromoteDialog(true)}
-                  className="flex h-7 items-center gap-1 rounded border border-line/[0.08] bg-obsidian-elevated px-2.5 text-xs font-medium text-ink-primary hover:border-line/[0.2]"
+                  className="btn btn-quiet"
                 >
-                  <ArrowUpRight className="h-3 w-3 text-diag-approved" />
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Share with team</span>
                 </button>
-                <button
-                  type="button"
-                  aria-label="Delete note"
-                  onClick={() => void handleDelete()}
-                  className="flex h-7 w-7 items-center justify-center rounded border border-line/[0.08] text-ink-muted hover:border-diag-conflict/40 hover:text-diag-conflict-soft"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                {deleting ? (
+                  <span className="flex items-center gap-1">
+                    <button type="button" data-testid="note-delete-confirm" autoFocus onClick={() => void handleDelete()} className="btn btn-secondary text-diag-conflict-soft">
+                      Delete it
+                    </button>
+                    <button type="button" onClick={() => setDeleting(false)} className="btn btn-quiet">
+                      Keep it
+                    </button>
+                  </span>
+                ) : (
+                  <button type="button" aria-label="Delete note" title="Delete note" onClick={() => setDeleting(true)} className="btn-icon mr-2 hover:text-diag-conflict-soft">
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
               </>
             )}
 
             <button
               type="button"
               data-testid="save-note-btn"
-              disabled={saving || !noteKey.trim() || !noteContent.trim()}
+              disabled={saving || !edited || !noteKey.trim() || !noteContent.trim()}
               onClick={() => void handleSave()}
-              className="flex h-7 items-center gap-1 rounded bg-accent px-3 text-xs font-medium text-accent-ink hover:bg-accent-hover disabled:opacity-40"
+              className="btn btn-primary"
             >
-              <Save className="h-3 w-3" />
+              <Save className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{saving ? "Saving…" : "Save"}</span>
             </button>
           </div>
         </div>
 
         {/* Editor body */}
-        <div className="flex-1 space-y-4 overflow-y-auto p-6">
+        <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
           {statusBanner && (
             <div
               role="status"
               data-testid="memory-status-banner"
-              className={`rounded-md border px-3 py-2 text-xs ${
+              className={`notice ${
                 statusBanner.type === "ok"
-                  ? "border-diag-approved/30 bg-tint-approved text-diag-approved"
-                  : "border-diag-conflict/40 bg-tint-conflict text-diag-conflict-soft"
+                  ? "notice-ok"
+                  : "notice-bad"
               }`}
             >
               {statusBanner.text}
@@ -612,7 +623,7 @@ export function MyContextView({
               placeholder="Short name for this note"
               aria-label="Note name"
               data-testid="note-key-input"
-              className="w-full border-b border-line/[0.08] bg-transparent pb-2 text-lg font-medium text-ink-strong placeholder-ink-muted focus:border-line/[0.25] focus:outline-none"
+              className="-mx-1 w-full rounded bg-transparent px-1 text-xl font-semibold text-ink-strong placeholder-ink-muted"
             />
 
             <input
@@ -621,7 +632,7 @@ export function MyContextView({
               onChange={(e) => setNoteTags(e.target.value)}
               placeholder="Add tags, separated by commas"
               aria-label="Note tags"
-              className="w-full bg-transparent text-xs text-ink-secondary placeholder-ink-muted focus:outline-none"
+              className="-mx-1 w-full rounded bg-transparent px-1 text-xs text-ink-secondary placeholder-ink-muted"
             />
 
             <textarea
@@ -631,7 +642,7 @@ export function MyContextView({
               placeholder="Write anything your assistant should remember. Only you and your assistant can see it."
               aria-label="Note content"
               data-testid="note-content-input"
-              className="w-full resize-y rounded-lg border border-line/[0.08] bg-obsidian-surface p-4 text-sm leading-relaxed text-ink-strong placeholder-ink-muted focus:border-line/[0.2] focus:outline-none"
+              className="w-full resize-y rounded-md border border-line/[0.14] bg-transparent p-3 leading-6 text-ink-strong placeholder-ink-muted"
             />
 
             {/* Parsed [[wikilinks]] chips */}
@@ -642,7 +653,7 @@ export function MyContextView({
                     key={wl}
                     type="button"
                     onClick={() => onSelectEntity(wl)}
-                    className="inline-flex items-center gap-1 rounded border border-line/[0.1] bg-obsidian-elevated px-2 py-0.5 text-xs text-diag-upstream hover:border-diag-upstream/50"
+                    className="chip"
                   >
                     <span>[[{wl}]]</span>
                     <ArrowUpRight className="h-3 w-3" />
@@ -656,27 +667,27 @@ export function MyContextView({
               <section
                 data-testid="compare-result-card"
                 aria-label="Compare against firm claims"
-                className="rounded-lg border border-line/[0.1] bg-obsidian-surface p-4 text-xs"
+                className="border-t pt-3"
               >
-                <div className="flex items-center justify-between border-b border-line/[0.08] pb-2">
-                  <span className="font-medium text-ink-strong">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-ink-strong">
                     Compared with the wiki
                   </span>
                 </div>
-                <p className="mt-2.5 leading-relaxed text-ink-primary">
+                <p className="mt-1 text-ink-primary">
                   {compareResult.divergence_summary}
                 </p>
 
                 {compareResult.matching_firm_claims.length > 0 && (
-                  <div className="mt-3 space-y-1.5">
+                  <div className="mt-2 divide-y divide-line/[0.06] border-y">
                     {compareResult.matching_firm_claims.map((c) => (
                       <div
                         key={c.claim_id}
-                        className="flex items-center justify-between gap-2 rounded border border-line/[0.06] bg-obsidian-canvas px-2.5 py-1.5 text-xs"
+                        className="flex items-center min-h-8 justify-between gap-4"
                       >
                         <span className="text-ink-secondary">{humanize(c.predicate)}</span>
                         <span className="text-ink-strong">{c.object_value}</span>
-                        <span className="text-diag-approved">
+                        <span className="tag tag-ok">
                           {statusLabel(c.epistemic_status)}
                         </span>
                       </div>

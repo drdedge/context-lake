@@ -59,7 +59,7 @@ export const TOUR_STEPS: TourStep[] = [
     id: "inbox",
     title: "Inbox: items waiting for you",
     body:
-      "Suggested changes, items awaiting approval and facts that disagree appear here. Read a card, then approve, reject or dismiss it. Nothing changes until someone decides.",
+      "Suggested changes, items awaiting approval and facts that disagree appear here. See what would change, then approve it, turn it down or dismiss it. Nothing changes until someone decides.",
     target: '[data-testid="inbox-suggestions"]',
     page: "inbox",
   },

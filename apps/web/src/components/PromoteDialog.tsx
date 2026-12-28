@@ -55,7 +55,7 @@ export function PromoteDialog({ auth, me, note, onClose }: PromoteDialogProps) {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -65,18 +65,18 @@ export function PromoteDialog({ auth, me, note, onClose }: PromoteDialogProps) {
         aria-modal="true"
         aria-label="Share with your team"
         data-testid="promote-dialog"
-        className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-lg border border-line/[0.08] bg-obsidian-surface shadow-2xl"
+        className="flex max-h-[85vh] w-full max-w-lg flex-col rounded-lg border border-line/[0.14] bg-obsidian-canvas shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-line/[0.08] px-4 py-3">
-          <span className="flex items-center gap-2 text-sm font-medium text-ink-strong">
-            <Send className="h-3.5 w-3.5 text-diag-downstream-soft" />
+        <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b pl-4 pr-2">
+          <span className="flex items-center gap-2 text-sm font-semibold text-ink-strong">
+            <Send className="h-3.5 w-3.5 text-ink-secondary" aria-hidden="true" />
             Share with your team
           </span>
           <button
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="rounded p-1 text-ink-muted hover:bg-line/[0.08] hover:text-ink-strong"
+            className="btn-icon"
           >
             <X className="h-4 w-4" />
           </button>
@@ -107,7 +107,7 @@ export function PromoteDialog({ auth, me, note, onClose }: PromoteDialogProps) {
                     value={targetIdx}
                     onChange={(e) => setTargetIdx(Number(e.target.value))}
                     data-testid="promote-target-select"
-                    className="rounded border border-line/[0.12] bg-obsidian-canvas px-2 py-1.5 text-xs text-ink-strong"
+                    className="field"
                   >
                     {targets.map((t, i) => (
                       <option key={t.scope_id} value={i}>
@@ -118,7 +118,7 @@ export function PromoteDialog({ auth, me, note, onClose }: PromoteDialogProps) {
                 ) : (
                   <span
                     data-testid="promote-target"
-                    className="rounded border border-line/[0.08] bg-obsidian-canvas px-2 py-1.5 text-xs text-ink-strong"
+                    className="field"
                   >
                     {target.name}
                   </span>
@@ -147,7 +147,7 @@ export function PromoteDialog({ auth, me, note, onClose }: PromoteDialogProps) {
                     type="text"
                     value={predicate}
                     onChange={(e) => setPredicate(e.target.value)}
-                    className="rounded border border-line/[0.12] bg-obsidian-canvas px-2 py-1.5 text-xs text-ink-strong"
+                    className="field"
                   />
                 </label>
               )}
@@ -159,7 +159,7 @@ export function PromoteDialog({ auth, me, note, onClose }: PromoteDialogProps) {
                   value={statement}
                   onChange={(e) => setStatement(e.target.value)}
                   data-testid="promote-statement"
-                  className="rounded border border-line/[0.12] bg-obsidian-canvas p-2 text-xs text-ink-strong"
+                  className="field"
                 />
               </label>
 
@@ -170,7 +170,7 @@ export function PromoteDialog({ auth, me, note, onClose }: PromoteDialogProps) {
                   value={rationale}
                   onChange={(e) => setRationale(e.target.value)}
                   data-testid="promote-rationale"
-                  className="rounded border border-line/[0.12] bg-obsidian-canvas p-2 text-xs text-ink-strong"
+                  className="field"
                 />
               </label>
 
@@ -178,7 +178,7 @@ export function PromoteDialog({ auth, me, note, onClose }: PromoteDialogProps) {
                 <div
                   role="alert"
                   data-testid="promote-error"
-                  className="rounded-md border border-diag-conflict/40 bg-tint-conflict px-3 py-2 text-diag-conflict-soft"
+                  className="notice notice-bad"
                 >
                   {error}
                 </div>
@@ -187,11 +187,11 @@ export function PromoteDialog({ auth, me, note, onClose }: PromoteDialogProps) {
           )}
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-line/[0.08] px-4 py-3">
+        <div className="flex justify-end gap-2 border-t px-4 py-3">
           <button
             type="button"
             onClick={onClose}
-            className="h-8 rounded border border-line/[0.12] px-3 text-xs text-ink-primary hover:bg-line/[0.06]"
+            className="btn btn-secondary"
           >
             {result ? "Close" : "Cancel"}
           </button>
@@ -201,7 +201,7 @@ export function PromoteDialog({ auth, me, note, onClose }: PromoteDialogProps) {
               data-testid="promote-submit"
               disabled={!canSubmit}
               onClick={() => void submit()}
-              className="h-8 rounded bg-accent px-3 text-xs font-medium text-accent-ink hover:bg-accent-hover disabled:opacity-40"
+              className="btn btn-primary"
             >
               {submitting ? "Sending…" : "Share"}
             </button>

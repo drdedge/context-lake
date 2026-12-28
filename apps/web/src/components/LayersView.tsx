@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Copy } from "lucide-react";
 import { api, ApiError } from "../api/client";
+import { Screen } from "./Screen";
 import { normalizeUnits, orderSections, sectionKindLabel } from "../utils/layers";
 import type { AuthContextState, LayersMeDTO } from "../types/api";
 
@@ -69,24 +70,18 @@ export function LayersView({ auth, dataEpoch }: LayersViewProps) {
   };
 
   return (
-    <div data-testid="layers-view" className="flex h-full min-h-0 w-full overflow-hidden bg-obsidian-canvas">
-      <section className="flex min-w-0 flex-1 flex-col overflow-y-auto p-6">
-        <div className="mx-auto w-full max-w-4xl space-y-4">
-          <div className="pb-2">
-            <h2 className="text-[26px] font-semibold tracking-tight text-ink-strong">Rules your assistant follows</h2>
-            <p className="mt-1 text-sm text-ink-secondary">
-              They are read at the start of every session. The most specific level wins, except for rules that
-              always apply.
-            </p>
-          </div>
+    <Screen testId="layers-view" title="Rules" count={sections.reduce((n, l) => n + l.directives.length, 0) || undefined} narrow>
+          <p className="mb-4 max-w-3xl text-ink-secondary">
+            Your assistant reads these at the start of every session. The most specific level wins, except for rules that always apply.
+          </p>
           {!loading && !error && units.length === 0 && (
-            <div data-testid="layers-empty" className="rounded-md border border-line/[0.12] p-3 text-[13px] text-ink-secondary">
+            <div data-testid="layers-empty" className="notice mb-4">
               You are not in any team yet. Rules follow your firm, business unit and team, so ask an administrator to add you.
             </div>
           )}
 
           {error && (
-            <div role="alert" className="rounded-md border border-diag-conflict/40 bg-tint-conflict px-3 py-2 text-xs text-diag-conflict-soft">
+            <div role="alert" className="notice notice-bad">
               {error}
             </div>
           )}
@@ -95,22 +90,21 @@ export function LayersView({ auth, dataEpoch }: LayersViewProps) {
             <div
               key={`${s.scope_type}:${s.scope_id}`}
               data-testid={`layer-section-${s.scope_type}-${s.scope_id}`}
-              className="rounded-lg border border-line/[0.08] bg-obsidian-surface"
+              className={s.directives.length > 0 ? "mb-5" : "border-b border-line/[0.06]"}
             >
-              <div className="flex items-center justify-between border-b border-line/[0.08] px-4 py-2">
-                <span className="text-sm font-medium text-ink-strong">{s.scope_type === "user" ? "You" : s.name}</span>
-                <span className="text-xs text-ink-secondary">
+              <div className={`flex h-8 items-center gap-2 px-3 ${s.directives.length > 0 ? "border-b bg-obsidian-surface" : ""}`}>
+                <span className={s.directives.length > 0 ? "font-semibold text-ink-strong" : "w-32 shrink-0 truncate font-medium text-ink-secondary sm:w-44"}>{s.scope_type === "user" ? "You" : s.name}</span>
+                <span className="tabular-nums text-ink-secondary">{s.directives.length || "No rules"}</span>
+                <span className="ml-auto whitespace-nowrap text-xs text-ink-secondary">
                   {s.scope_type === "user" ? "Private to you" : sectionKindLabel(s.scope_type)}
                 </span>
               </div>
-              {s.directives.length === 0 ? (
-                <div className="px-4 py-3 text-xs text-ink-muted">No rules at this level.</div>
-              ) : (
-                <ul className="divide-y divide-line/[0.06]">
+              {s.directives.length > 0 && (
+                <ul className="divide-y divide-line/[0.06] border-b border-line/[0.06]">
                   {s.directives.map((d) => (
-                    <li key={d.claim_id} className="flex items-start gap-3 px-4 py-2.5">
+                    <li key={d.claim_id} className="flex items-start gap-4 px-3 py-1.5">
                       <div className="min-w-0 flex-1">
-                        <div className="text-[13px] leading-snug text-ink-primary">{d.text}</div>
+                        <div className="text-ink-primary">{d.text}</div>
                       </div>
                       {d.mandatory && (
                         <span className="tag tag-warn">
@@ -125,22 +119,22 @@ export function LayersView({ auth, dataEpoch }: LayersViewProps) {
           ))}
 
           {!loading && !error && sections.length === 0 && units.length > 0 && (
-            <div className="text-xs text-ink-muted">No rules apply to you yet.</div>
+            <div className="text-ink-secondary">No rules apply to you yet.</div>
           )}
 
           {/* CLAUDE.md preview */}
-          <div className="rounded-lg border border-line/[0.08] bg-obsidian-surface">
+          <div className="mt-3">
             <button
               type="button"
               aria-expanded={mdOpen}
               onClick={() => setMdOpen((v) => !v)}
-              className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm font-medium text-ink-strong"
+              className="btn btn-quiet pl-2"
             >
-              {mdOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+              {mdOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
               See exactly what your assistant reads
             </button>
             {mdOpen && (
-              <div className="border-t border-line/[0.08] p-3">
+              <div className="mt-2">
                 {mdError ? (
                   <div role="alert" className="text-xs text-diag-conflict-soft">{mdError}</div>
                 ) : (
@@ -151,7 +145,7 @@ export function LayersView({ auth, dataEpoch }: LayersViewProps) {
                         data-testid="claude-md-copy"
                         disabled={claudeMd == null}
                         onClick={() => void copy()}
-                        className="flex h-7 items-center gap-1 rounded border border-line/[0.12] bg-obsidian-elevated px-2.5 text-xs font-medium text-ink-strong hover:bg-obsidian-hover disabled:opacity-40"
+                        className="btn btn-secondary"
                       >
                         <Copy className="h-3 w-3" />
                         {copied ? "Copied" : "Copy"}
@@ -159,7 +153,7 @@ export function LayersView({ auth, dataEpoch }: LayersViewProps) {
                     </div>
                     <pre
                       data-testid="claude-md-preview"
-                      className="max-h-96 overflow-auto whitespace-pre-wrap rounded border border-line/[0.08] bg-obsidian-canvas p-3 font-mono text-xs leading-relaxed text-ink-soft"
+                      className="max-h-96 overflow-auto whitespace-pre-wrap rounded-md bg-obsidian-surface p-3 font-mono text-xs leading-relaxed text-ink-soft"
                     >
                       {claudeMd ?? "Loading…"}
                     </pre>
@@ -168,8 +162,6 @@ export function LayersView({ auth, dataEpoch }: LayersViewProps) {
               </div>
             )}
           </div>
-        </div>
-      </section>
-    </div>
+    </Screen>
   );
 }

@@ -47,17 +47,17 @@ export function NarrowedPages({ auth, hierarchies, slug, dataEpoch, onNarrow }: 
 
   if (!here || others.length === 0) return null;
   return (
-    <section aria-label="Narrow by" data-testid="narrow-by" className="mt-5 text-[13px]">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-line/[0.12] p-3">
-        <span className="font-medium text-ink-strong">Narrow by</span>
+    <section aria-label="Narrow by" data-testid="narrow-by" className="mt-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <span className="text-ink-secondary">Narrow by</span>
         {others.map((h) => (
-          <label key={h.id} className="flex items-center gap-1.5 text-ink-secondary">
+          <label key={h.id} className="flex items-center gap-2 text-ink-primary">
             {h.label}
             <select
               value={chosen[h.id] ?? ""}
               onChange={(e) => choose(h.id, e.target.value)}
               data-testid={`narrow-${h.id}`}
-              className="field max-w-48 py-1"
+              className="field max-w-48"
             >
               <option value="">Any</option>
               {all
@@ -74,7 +74,7 @@ export function NarrowedPages({ auth, hierarchies, slug, dataEpoch, onNarrow }: 
       </div>
       {picked && (
         <div role="status" className="mt-6" data-testid="narrowed-pages">
-          <h3 className="mb-3 text-lg font-semibold text-ink-strong">Pages under all of these</h3>
+          <h3 className="flex h-7 items-center border-b text-[13px] font-semibold text-ink-strong">Pages under all of these</h3>
           {found === null ? (
             <p className="text-ink-muted">Looking…</p>
           ) : found === "failed" ? (
@@ -83,10 +83,10 @@ export function NarrowedPages({ auth, hierarchies, slug, dataEpoch, onNarrow }: 
             <p className="text-ink-secondary">No page is filed under all of these.</p>
           ) : (
             <>
-              <ul className="divide-y divide-line/[0.08] border-y border-line/[0.08]">
+              <ul className="divide-y divide-line/[0.06]">
                 {found.pages.map((p) => (
-                  <li key={p.canonical_key} className="py-2 text-sm">
-                    <a href={pageHref(p.canonical_key)} className="font-medium text-diag-upstream-soft hover:underline">
+                  <li key={p.canonical_key} className="py-1.5">
+                    <a href={pageHref(p.canonical_key)} className="name">
                       {p.title}
                     </a>
                   </li>

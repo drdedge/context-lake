@@ -33,6 +33,10 @@ export default {
           hover: "rgb(var(--c-accent-hover) / <alpha-value>)",
           ink: "rgb(var(--c-accent-ink) / <alpha-value>)",
         },
+        series: {
+          1: "rgb(var(--c-series-1) / <alpha-value>)",
+          2: "rgb(var(--c-series-2) / <alpha-value>)",
+        },
         tint: {
           accent: "rgb(var(--c-tint-accent) / <alpha-value>)",
           conflict: "rgb(var(--c-tint-conflict) / <alpha-value>)",
@@ -44,6 +48,7 @@ export default {
       },
       fontFamily: {
         sans: [
+          "Inter Variable",
           "Inter",
           "-apple-system",
           "BlinkMacSystemFont",

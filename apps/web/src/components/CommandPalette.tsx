@@ -3,10 +3,9 @@ import {
   AlertTriangle,
   ArrowRight,
   Compass,
-  FileText,
   Hash,
   Search,
-  Sparkles,
+  Plus,
   X,
 } from "lucide-react";
 import { api } from "../api/client";
@@ -16,10 +15,14 @@ import type {
   SearchHitDTO,
   TemporalSnapshot,
 } from "../types/api";
+import { sectionIdForType } from "../utils/pageTree";
+import { SectionIcon } from "./Screen";
 import { humanize, humanizeInline, typeLabel } from "../utils/labels";
 import { plainText, type Route } from "../utils/wikiLinks";
 
 interface CommandPaletteProps {
+  /** Which section of the page tree a kind belongs to, for its icon. */
+  typeParents: ReadonlyMap<string, string | null>;
   open: boolean;
   onClose: () => void;
   auth: AuthContextState;
@@ -62,6 +65,7 @@ export function CommandPalette({
   onNavigate,
   onAsk,
   readOnly = false,
+  typeParents,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<SearchHitDTO[]>([]);
@@ -211,7 +215,7 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/65 px-4 pt-[12vh]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 px-4 pt-[10vh]"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -222,9 +226,9 @@ export function CommandPalette({
         aria-label="Search Context Lake"
         data-testid="cmdk-dialog"
         onKeyDown={handleKeyDown}
-        className="w-full max-w-2xl overflow-hidden rounded-xl border border-line/[0.1] bg-obsidian-surface shadow-2xl"
+        className="w-full max-w-2xl overflow-hidden rounded-lg border border-line/[0.14] bg-obsidian-canvas shadow-xl"
       >
-        <div className="flex items-center gap-2.5 border-b border-line/[0.08] px-3.5 py-2.5">
+        <div className="flex items-center h-11 gap-2.5 border-b pl-4 pr-2">
           <Search className="h-4 w-4 shrink-0 text-ink-muted" />
           <input
             ref={inputRef}
@@ -245,7 +249,7 @@ export function CommandPalette({
             type="button"
             aria-label="Close search"
             onClick={onClose}
-            className="rounded p-1 text-ink-muted hover:bg-line/[0.06] hover:text-ink-strong"
+            className="btn-icon"
           >
             <X className="h-4 w-4" />
           </button>
@@ -273,9 +277,9 @@ export function CommandPalette({
                   data-testid={`cmdk-item-${idx}`}
                   onMouseEnter={() => setActiveIndex(idx)}
                   onClick={item.run}
-                  className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-[13px] transition-colors ${
+                  className={`flex w-full cursor-pointer items-center justify-between min-h-8 gap-4 rounded-md px-2.5 py-1 text-left text-[13px] ${
                     selected
-                      ? "bg-obsidian-elevated text-ink-strong"
+                      ? "bg-line/[0.06] text-ink-strong"
                       : "text-ink-primary hover:bg-line/[0.04]"
                   }`}
                 >
@@ -283,31 +287,31 @@ export function CommandPalette({
                     {item.kind === "view" ? (
                       <Compass className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
                     ) : item.kind === "action" ? (
-                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                      <Plus className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
                     ) : item.hit?.kind === "topic" ? (
-                      <Hash className="h-3.5 w-3.5 shrink-0 text-diag-upstream" />
+                      <Hash className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
                     ) : item.hasConflict ? (
                       <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-diag-conflict" />
                     ) : (
-                      <FileText className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                      <SectionIcon id={item.hit?.entity_type ? sectionIdForType(item.hit.entity_type, typeParents) : ""} className="h-3.5 w-3.5 text-ink-muted" />
                     )}
-                    <span className="min-w-0">
-                      <span className="block truncate font-medium">{item.label}</span>
+                    <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 sm:flex-nowrap">
+                      <span className={`truncate font-medium text-ink-strong ${item.subtitle ? "max-w-full shrink-0 sm:max-w-[60%]" : ""}`}>{item.label}</span>
                       {item.hit?.matched?.length ? (
-                        <span className="block truncate text-xs text-ink-muted">Matches only: {item.hit.matched.join(", ")}</span>
+                        <span className="shrink-0 text-xs text-ink-secondary">Matches only: {item.hit.matched.join(", ")}</span>
                       ) : null}
-                      {item.subtitle && <span className="block truncate text-xs text-ink-secondary">{item.subtitle}</span>}
+                      {item.subtitle && <span className="min-w-0 truncate text-ink-secondary">{item.subtitle}</span>}
                     </span>
                   </span>
 
                   <span className="flex shrink-0 items-center gap-1.5">
                     {item.hasConflict && (
-                      <span className="rounded bg-tint-conflict px-1.5 py-0.5 text-xs font-medium text-diag-conflict-soft">
+                      <span className="tag tag-bad">
                         Sources disagree
                       </span>
                     )}
                     {item.badge && (
-                      <span className="rounded border border-line/[0.08] bg-obsidian-canvas px-1.5 py-0.5 text-xs text-ink-secondary">
+                      <span className="text-xs text-ink-secondary">
                         {item.badge}
                       </span>
                     )}
@@ -322,7 +326,7 @@ export function CommandPalette({
         </div>
 
         {onAsk && cameUpShort && (
-          <div className="flex items-center justify-between gap-3 border-t border-line/[0.08] px-3.5 py-2 text-[13px] text-ink-secondary">
+          <div className="flex items-center justify-between gap-3 border-t px-4 py-1.5 text-[13px] text-ink-secondary">
             <span>Is something missing from the wiki?</span>
             <button
               type="button"
@@ -338,7 +342,7 @@ export function CommandPalette({
           </div>
         )}
 
-        <div className="flex items-center justify-between border-t border-line/[0.08] bg-obsidian-canvas px-3.5 py-1.5 text-xs text-ink-muted">
+        <div className="flex items-center justify-between border-t px-4 py-1.5 text-xs text-ink-secondary">
           <span>↑ ↓ to move, Enter to open, Esc to close</span>
           <span className="tabular-nums">{pluralize(hits.length, "result")}</span>
         </div>

@@ -42,6 +42,7 @@ import { applyTheme, nextTheme, persistTheme, resolveTheme, type Theme } from ".
 import { hasSeenTour, markTourSeen, stepIndexForRoute } from "./tour/tour";
 import { getSearchShortcutLabel } from "./utils/platform";
 import { isViewer } from "./utils/access";
+import { flatten } from "./utils/hierarchies";
 import { buildLinkIndex, parseHash, routeHref, type Route } from "./utils/wikiLinks";
 
 /** The sidebar entry for a route; a page is shown in the page tree instead. */
@@ -298,6 +299,7 @@ export function App() {
     };
   }, [auth, dataEpoch, isRevoked]);
   const trees = hierarchies === "failed" ? null : hierarchies;
+  const topicCount = useMemo(() => flatten(trees).length, [trees]);
 
   // Load every page this person may read (sidebar, Home, links and pickers)
   useEffect(() => {
@@ -485,6 +487,7 @@ export function App() {
             pages={entities}
             typeParents={typeParents}
             inboxCount={inboxCount ?? 0}
+            topicCount={topicCount}
             readOnly={viewer}
             steward={Boolean(me?.can_assign_viewers)}
             onNewPage={member ? () => setNewPageOpen(true) : undefined}
@@ -500,10 +503,10 @@ export function App() {
               data-testid={noAccess ? "no-access-state" : "revoked-state"}
               className="flex flex-1 items-center justify-center p-8"
             >
-              <div className="flex items-center gap-3 rounded-lg border border-diag-conflict/35 bg-obsidian-surface px-5 py-4 text-sm">
-                <ShieldOff className="h-5 w-5 text-diag-conflict" />
+              <div className="flex max-w-md items-start gap-3 text-[13px]">
+                <ShieldOff className="mt-0.5 h-4 w-4 shrink-0 text-diag-conflict" aria-hidden="true" />
                 <div>
-                  <div className="font-medium text-ink-strong">
+                  <div className="text-sm font-semibold text-ink-strong">
                     {noAccess ? "You don't have access yet" : "You no longer have access"}
                   </div>
                   <div className="mt-0.5 text-[13px] text-ink-secondary">
@@ -637,6 +640,7 @@ export function App() {
       )}
 
       <CommandPalette
+          typeParents={typeParents}
         open={cmdkOpen}
         onClose={() => setCmdkOpen(false)}
         auth={auth}

@@ -92,7 +92,7 @@ export function TokensPanel({ auth, onClose }: TokensPanelProps) {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -102,10 +102,10 @@ export function TokensPanel({ auth, onClose }: TokensPanelProps) {
         aria-modal="true"
         aria-label="Connect your assistant"
         data-testid="tokens-panel"
-        className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-lg border border-line/[0.08] bg-obsidian-surface shadow-2xl"
+        className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-lg border border-line/[0.14] bg-obsidian-canvas shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-line/[0.08] px-4 py-3">
-          <span className="flex items-center gap-2 text-sm font-medium text-ink-strong">
+        <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b pl-4 pr-2">
+          <span className="flex items-center gap-2 text-sm font-semibold text-ink-strong">
             <KeyRound className="h-4 w-4 text-ink-secondary" />
             Connect your assistant
           </span>
@@ -113,7 +113,7 @@ export function TokensPanel({ auth, onClose }: TokensPanelProps) {
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="rounded p-1 text-ink-muted hover:bg-line/[0.08] hover:text-ink-strong"
+            className="btn-icon"
           >
             <X className="h-4 w-4" />
           </button>
@@ -125,13 +125,13 @@ export function TokensPanel({ auth, onClose }: TokensPanelProps) {
           </p>
 
           {error && (
-            <div role="alert" className="rounded-md border border-diag-conflict/40 bg-tint-conflict px-3 py-2 text-diag-conflict-soft">
+            <div role="alert" className="notice notice-bad">
               {error}
             </div>
           )}
 
           {created && (
-            <div className="space-y-2 rounded-md border border-diag-downstream/40 bg-tint-warn p-3">
+            <div className="notice notice-warn space-y-2">
               <div className="font-medium text-diag-downstream-soft">
                 Copy your new token now. It will not be shown again.
               </div>
@@ -145,7 +145,7 @@ export function TokensPanel({ auth, onClose }: TokensPanelProps) {
                 <button
                   type="button"
                   onClick={() => void copy()}
-                  className="flex h-7 items-center gap-1 rounded border border-line/[0.12] bg-obsidian-elevated px-2.5 font-medium text-ink-strong hover:bg-obsidian-hover"
+                  className="btn btn-secondary"
                 >
                   <Copy className="h-3 w-3" />
                   {copied ? "Copied" : "Copy"}
@@ -170,7 +170,7 @@ export function TokensPanel({ auth, onClose }: TokensPanelProps) {
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. laptop claude-code"
                 data-testid="token-name-input"
-                className="rounded border border-line/[0.12] bg-obsidian-canvas px-2 py-1.5 text-xs text-ink-strong"
+                className="field"
               />
             </label>
             <label className="flex w-28 flex-col gap-1 text-xs text-ink-secondary">
@@ -180,7 +180,7 @@ export function TokensPanel({ auth, onClose }: TokensPanelProps) {
                 min={1}
                 value={days}
                 onChange={(e) => setDays(e.target.value)}
-                className="rounded border border-line/[0.12] bg-obsidian-canvas px-2 py-1.5 text-xs text-ink-strong"
+                className="field"
               />
             </label>
             <button
@@ -188,38 +188,38 @@ export function TokensPanel({ auth, onClose }: TokensPanelProps) {
               data-testid="token-create"
               disabled={creating || !name.trim()}
               onClick={() => void handleCreate()}
-              className="h-8 rounded bg-accent px-3 font-medium text-accent-ink hover:bg-accent-hover disabled:opacity-40"
+              className="btn btn-primary"
             >
               {creating ? "Creating…" : "Create token"}
             </button>
           </div>
 
-          <div className="overflow-hidden rounded-md border border-line/[0.08]">
+          <div className="border-t">
             <table className="w-full text-left">
-              <thead className="bg-obsidian-canvas text-xs text-ink-muted">
+              <thead className="border-b text-xs text-ink-secondary">
                 <tr>
-                  <th className="px-3 py-2 font-medium">Name</th>
-                  <th className="px-3 py-2 font-medium">Created</th>
-                  <th className="px-3 py-2 font-medium">Expires</th>
-                  <th className="px-3 py-2 font-medium">Last used</th>
-                  <th className="px-3 py-2" />
+                  <th className="h-8 pr-3 font-medium">Name</th>
+                  <th className="h-8 pr-3 font-medium">Created</th>
+                  <th className="h-8 pr-3 font-medium">Expires</th>
+                  <th className="h-8 pr-3 font-medium">Last used</th>
+                  <th className="h-8" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-line/[0.06]">
                 {loading && tokens.length === 0 ? (
-                  <tr><td colSpan={5} className="px-3 py-3 text-ink-muted">Loading…</td></tr>
+                  <tr><td colSpan={5} className="py-2 text-ink-secondary">Loading…</td></tr>
                 ) : tokens.length === 0 ? (
-                  <tr><td colSpan={5} className="px-3 py-3 text-ink-muted">No tokens yet</td></tr>
+                  <tr><td colSpan={5} className="py-2 text-ink-secondary">No tokens yet</td></tr>
                 ) : (
                   tokens.map((t) => (
                     <tr key={t.token_id} className={t.revoked_at ? "opacity-50" : ""}>
-                      <td className="px-3 py-2 text-ink-strong">{t.name}</td>
-                      <td className="px-3 py-2 tabular-nums text-ink-secondary">{t.created_at.slice(0, 10)}</td>
-                      <td className="px-3 py-2 tabular-nums text-ink-secondary">{formatExpiry(t.expires_at)}</td>
-                      <td className="px-3 py-2 tabular-nums text-ink-secondary">
+                      <td className="py-1.5 pr-3 text-ink-strong">{t.name}</td>
+                      <td className="py-1.5 pr-3 tabular-nums text-ink-secondary">{t.created_at.slice(0, 10)}</td>
+                      <td className="py-1.5 pr-3 tabular-nums text-ink-secondary">{formatExpiry(t.expires_at)}</td>
+                      <td className="py-1.5 pr-3 tabular-nums text-ink-secondary">
                         {t.last_used_at ? t.last_used_at.slice(0, 10) : "never"}
                       </td>
-                      <td className="px-3 py-2 text-right">
+                      <td className="py-1.5 pr-3 text-right">
                         {t.revoked_at ? (
                           <span className="text-ink-muted">revoked</span>
                         ) : confirmId === t.token_id ? (
@@ -228,7 +228,7 @@ export function TokensPanel({ auth, onClose }: TokensPanelProps) {
                               type="button"
                               data-testid={`token-revoke-confirm-${t.token_id}`}
                               onClick={() => void handleRevoke(t.token_id)}
-                              className="rounded bg-diag-conflict px-2 py-0.5 font-medium text-obsidian-canvas"
+                              className="btn btn-sm border-transparent bg-diag-conflict text-obsidian-canvas"
                             >
                               Confirm revoke
                             </button>

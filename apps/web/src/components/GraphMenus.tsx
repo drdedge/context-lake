@@ -46,16 +46,16 @@ function Menu({ label, icon, id, count, open, onOpen, children }: { label: strin
         data-testid={`graph-${id}-trigger`}
         aria-expanded={open}
         onClick={() => onOpen(!open)}
-        className={`flex h-7 items-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors ${
-          count || open ? "border-line/[0.2] bg-obsidian-elevated text-ink-strong" : "border-line/[0.08] bg-obsidian-canvas text-ink-secondary hover:text-ink-strong"
+        className={`flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[13px] font-medium transition-colors ${
+          count || open ? "border-line/[0.2] bg-line/[0.07] text-ink-strong" : "border-line/[0.14] text-ink-primary hover:bg-line/[0.05]"
         }`}
       >
         {icon}
-        <span>{label}</span>
-        {Boolean(count) && <span className="rounded bg-line/15 px-1 text-[10px] tabular-nums text-ink-strong">{count}</span>}
+        <span className="max-sm:sr-only">{label}</span>
+        {Boolean(count) && <span className="text-xs font-normal tabular-nums text-ink-secondary">{count}</span>}
       </button>
       {open && (
-        <div role="dialog" aria-label={label} data-testid={`graph-${id}-popover`} className="absolute right-0 top-9 z-40 w-72 space-y-2.5 rounded-lg border border-line/[0.12] bg-obsidian-surface p-3 text-xs shadow-2xl">
+        <div role="dialog" aria-label={label} data-testid={`graph-${id}-popover`} className="absolute right-0 top-9 z-40 w-72 space-y-2.5 rounded-lg border border-line/[0.14] bg-obsidian-canvas p-3 text-xs shadow-lg">
           {children}
         </div>
       )}
@@ -66,8 +66,8 @@ function Menu({ label, icon, id, count, open, onOpen, children }: { label: strin
 function Pick({ label, value, options, onChange }: { label: string; value: string; options: Array<[string, string]>; onChange: (v: string) => void }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[11px] text-ink-secondary">{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} className="rounded border border-line/[0.12] bg-obsidian-canvas px-2 py-1 text-xs text-ink-strong">
+      <span className="text-xs text-ink-secondary">{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="field">
         <option value="">Any</option>
         {options.map(([key, text]) => (
           <option key={key} value={key}>
@@ -83,7 +83,7 @@ function Check({ label, checked, onChange }: { label: string; checked: boolean; 
   return (
     <label className="flex min-h-6 items-center justify-between">
       <span className="text-ink-primary">{label}</span>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-4 w-4 accent-ink-strong" />
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="h-3.5 w-3.5 accent-[rgb(var(--c-accent))]" />
     </label>
   );
 }
@@ -102,7 +102,7 @@ export function FilterMenu({ open, onOpen, filters, onChange, kinds, coverages, 
   const set = (part: Partial<GraphFilters>) => onChange({ ...filters, ...part });
   const count = Object.values(filters).filter(Boolean).length;
   return (
-    <Menu label="Filter" id="filter" icon={<Filter className="h-3 w-3" aria-hidden="true" />} count={count} open={open} onOpen={onOpen}>
+    <Menu label="Filter" id="filter" icon={<Filter className="h-3.5 w-3.5" aria-hidden="true" />} count={count} open={open} onOpen={onOpen}>
       <Pick label="Kind of page" value={filters.kind} options={kinds.map((k) => [k, typeLabel(k)])} onChange={(kind) => set({ kind })} />
       <Pick
         label="Topic"
@@ -157,14 +157,14 @@ interface DisplayProps {
 export function DisplayMenu({ open, onOpen, display, onChange, moved, onPutBack }: DisplayProps) {
   const set = (part: Partial<GraphDisplay>) => onChange({ ...display, ...part });
   return (
-    <Menu label="Display" id="display" icon={<Settings2 className="h-3 w-3" aria-hidden="true" />} open={open} onOpen={onOpen}>
+    <Menu label="Display" id="display" icon={<Settings2 className="h-3.5 w-3.5" aria-hidden="true" />} open={open} onOpen={onOpen}>
       <Check label="Page names" checked={display.names} onChange={(names) => set({ names })} />
       <Check label="Coloured areas" checked={display.areas} onChange={(areas) => set({ areas })} />
       <Check label="Pages with no links" checked={display.unlinked} onChange={(unlinked) => set({ unlinked })} />
       <Check label="Movement" checked={display.motion} onChange={(motion) => set({ motion })} />
       <label className="block space-y-1 border-t border-line/[0.08] pt-2">
         <span className="text-ink-secondary">Space between pages</span>
-        <input type="range" min={0.6} max={1.8} step={0.1} value={display.spacing} onChange={(e) => set({ spacing: Number(e.target.value) })} className="w-full accent-ink-strong" />
+        <input type="range" min={0.6} max={1.8} step={0.1} value={display.spacing} onChange={(e) => set({ spacing: Number(e.target.value) })} className="w-full accent-[rgb(var(--c-accent))]" />
       </label>
       <button type="button" data-testid="graph-reset-pins" disabled={!moved} onClick={onPutBack} className="btn btn-secondary btn-sm w-full">
         <RotateCcw className="h-3 w-3" aria-hidden="true" /> Put moved pages back

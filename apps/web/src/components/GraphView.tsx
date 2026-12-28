@@ -401,8 +401,9 @@ export function GraphView({ auth, snapshot, topics, lens, onChangeLens, focusNod
 
   return (
     <div data-testid="graph-view" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-obsidian-canvas">
-      <div ref={bar} data-testid="graph-control-bar" className="relative z-30 flex h-10 shrink-0 items-center justify-between gap-2 border-b border-line/[0.08] bg-obsidian-surface px-3">
-        <div role="tablist" aria-label="Which pages" className="flex items-center gap-0.5 overflow-x-auto">
+      <div ref={bar} data-testid="graph-control-bar" className="relative z-30 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b max-sm:py-2 sm:h-12 sm:flex-nowrap bg-obsidian-canvas px-4 sm:gap-4 sm:px-6">
+        <h2 className="hidden shrink-0 text-sm font-semibold sm:block text-ink-strong">Graph</h2>
+        <div role="tablist" aria-label="Which pages" className="mr-auto flex min-w-0 items-center gap-0.5 overflow-x-auto max-sm:w-full">
           {LENSES.map(([id, label]) => (
             <button
               key={id}
@@ -416,13 +417,13 @@ export function GraphView({ auth, snapshot, topics, lens, onChangeLens, focusNod
                 setOverrides({});
                 if (focusNodeId) clearFocus();
               }}
-              className={`shrink-0 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${lens === id ? "bg-obsidian-elevated text-ink-strong" : "text-ink-secondary hover:bg-line/[0.04] hover:text-ink-strong"}`}
+              className={`h-7 shrink-0 rounded-md px-2 font-medium transition-colors ${lens === id ? "bg-line/[0.07] text-ink-strong" : "text-ink-secondary hover:bg-line/[0.05] hover:text-ink-strong"}`}
             >
               {label}
             </button>
           ))}
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-2">
           <form
             className="relative flex items-center"
             onSubmit={(e) => {
@@ -438,7 +439,7 @@ export function GraphView({ auth, snapshot, topics, lens, onChangeLens, focusNod
               placeholder="Find a page"
               aria-label="Find a page in the graph. Press Enter to go to it."
               data-testid="graph-search-input"
-              className="h-7 w-32 rounded-l-md border border-line/[0.08] bg-obsidian-canvas pl-7 pr-2 text-xs text-ink-strong placeholder-ink-muted focus:border-line/[0.2] focus:outline-none xl:w-40"
+              className="field w-28 rounded-r-none pl-7 sm:w-32 xl:w-44"
             />
             <button
               type="button"
@@ -448,7 +449,7 @@ export function GraphView({ auth, snapshot, topics, lens, onChangeLens, focusNod
                 fitNext.current = {};
                 setOnlyMatches(!onlyMatches);
               }}
-              className={`h-7 rounded-r-md border border-l-0 px-2 text-[11px] font-medium transition-colors ${onlyMatches ? "border-line/[0.2] bg-accent text-accent-ink" : "border-line/[0.08] bg-obsidian-elevated text-ink-secondary hover:text-ink-strong"}`}
+              className={`h-7 rounded-r-md border border-l-0 border-line/[0.14] px-2 text-xs font-medium transition-colors ${onlyMatches ? "bg-line/[0.1] text-ink-strong" : "text-ink-secondary hover:bg-line/[0.05] hover:text-ink-strong"}`}
             >
               Only matches
             </button>
@@ -543,21 +544,21 @@ export function GraphView({ auth, snapshot, topics, lens, onChangeLens, focusNod
           <div
             data-testid="graph-focus-pill"
             style={{ left: panel ? 262 : 170 }}
-            className="absolute right-3 top-3 z-20 mx-auto flex w-fit max-w-[calc(100%-280px)] items-center gap-0.5 overflow-x-auto whitespace-nowrap rounded-full border border-line/[0.14] bg-obsidian-surface px-2.5 py-1 text-xs shadow-lg"
+            className="absolute right-3 top-3 z-20 mx-auto flex w-fit max-w-[calc(100%-280px)] items-center gap-0.5 overflow-x-auto whitespace-nowrap rounded-md border border-line/[0.14] bg-obsidian-canvas p-1 pl-2.5 text-xs shadow-md"
           >
             <span className="max-w-[180px] truncate pr-1.5 font-medium text-ink-strong">{focused.label}</span>
             {(
               [
-                ["in", "focus-dir-reverse", "← Links here", "bg-diag-upstream/20 text-diag-upstream"],
+                ["in", "focus-dir-reverse", "← Links here", "bg-diag-upstream/15 text-diag-upstream"],
                 ["both", "focus-dir-both", "Both", "bg-obsidian-elevated text-ink-strong"],
-                ["out", "focus-dir-forward", "Links from here →", "bg-diag-downstream/20 text-diag-downstream-soft"],
+                ["out", "focus-dir-forward", "Links from here →", "bg-diag-downstream/15 text-diag-downstream-soft"],
               ] as const
             ).map(([way, id, label, on]) => (
               <PillButton key={way} id={id} on={!impact && focusDirection === way ? on : null} onClick={() => follow(focused.id, way)}>
                 {label}
               </PillButton>
             ))}
-            <PillButton id="focus-impact-bfs" on={impact ? "bg-accent text-accent-ink" : null} onClick={() => void showImpact(focused.id)}>
+            <PillButton id="focus-impact-bfs" on={impact ? "bg-line/[0.1] text-ink-strong" : null} onClick={() => void showImpact(focused.id)}>
               All that relies on it
             </PillButton>
             <span aria-hidden="true" className="mx-1 h-4 w-px bg-line/20" />
@@ -570,7 +571,7 @@ export function GraphView({ auth, snapshot, topics, lens, onChangeLens, focusNod
                   {pluralize(steps, "step")}
                 </PillButton>
               ))}
-            <button type="button" data-testid="focus-clear-btn" aria-label="Clear the focus" onClick={clearFocus} className="inline-flex min-h-6 min-w-6 shrink-0 items-center justify-center rounded-full text-ink-muted hover:bg-line/[0.08] hover:text-ink-strong">
+            <button type="button" data-testid="focus-clear-btn" aria-label="Clear the focus" onClick={clearFocus} className="inline-flex min-h-6 min-w-6 shrink-0 items-center justify-center rounded text-ink-muted hover:bg-line/[0.08] hover:text-ink-strong">
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -578,7 +579,7 @@ export function GraphView({ auth, snapshot, topics, lens, onChangeLens, focusNod
 
         {(state === "failed" || empty) && (
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-            <p role="status" className="rounded-lg border border-line/[0.1] bg-obsidian-surface px-4 py-3 text-[13px] text-ink-primary">
+            <p role="status" className="rounded-md border border-line/[0.14] bg-obsidian-canvas px-4 py-3 text-ink-primary">
               {state === "failed" ? "The graph could not be loaded. Try again in a moment." : "No pages match these filters."}
             </p>
           </div>
@@ -597,7 +598,7 @@ export function GraphView({ auth, snapshot, topics, lens, onChangeLens, focusNod
               el.style.top = `${Math.max(4, Math.min(context.y, area.height - el.offsetHeight - 8))}px`;
             }}
             onMouseDown={(e) => e.stopPropagation()}
-            className="absolute z-40 w-56 rounded-lg border border-line/[0.12] bg-obsidian-surface p-1 text-xs shadow-2xl"
+            className="absolute z-40 w-56 rounded-lg border border-line/[0.14] bg-obsidian-canvas p-1 text-[13px] shadow-lg"
           >
             <div className="truncate border-b border-line/[0.08] px-2.5 py-1.5 font-medium text-ink-strong">{context.node.label}</div>
             {(
@@ -647,7 +648,7 @@ export function GraphView({ auth, snapshot, topics, lens, onChangeLens, focusNod
 
         <div className="pointer-events-none absolute bottom-3 left-3 z-10 max-w-[60%]">
           {hovered ? (
-            <div data-testid="graph-hover-readout" className="rounded-lg border border-line/[0.12] bg-obsidian-surface px-3 py-2 text-xs shadow-lg">
+            <div data-testid="graph-hover-readout" className="rounded-md border border-line/[0.14] bg-obsidian-canvas px-3 py-2 text-xs shadow-md">
               <div className="font-medium text-ink-strong">{hovered.label}</div>
               {hovered.node ? (
                 <div className="mt-0.5 flex flex-wrap items-center gap-x-2 tabular-nums text-ink-secondary">
@@ -661,7 +662,7 @@ export function GraphView({ auth, snapshot, topics, lens, onChangeLens, focusNod
               )}
             </div>
           ) : (
-            <div data-testid="graph-stats" className="flex items-center gap-3 rounded-md border border-line/[0.08] bg-obsidian-surface px-2.5 py-1 text-xs tabular-nums text-ink-secondary">
+            <div data-testid="graph-stats" className="flex items-center gap-3 rounded-md border border-line/[0.14] bg-obsidian-canvas px-2.5 py-1 text-xs tabular-nums text-ink-secondary">
               <span>
                 {shownPages > 0 && shownPages < scene.pages ? `${shownPages.toLocaleString("en-GB")} of ` : ""}
                 {scene.pages.toLocaleString("en-GB")} {scene.pages === 1 ? "page" : "pages"}
@@ -676,11 +677,11 @@ export function GraphView({ auth, snapshot, topics, lens, onChangeLens, focusNod
           )}
         </div>
 
-        <div className="absolute bottom-3 right-3 z-10 flex items-center gap-1 rounded-md border border-line/[0.08] bg-obsidian-surface p-1">
+        <div className="absolute bottom-3 right-3 z-10 flex items-center gap-1 rounded-md border border-line/[0.14] bg-obsidian-canvas p-0.5">
           <ZoomButton id="graph-zoom-out" label="Zoom out" onClick={() => stage.current?.zoomBy(0.75)}>
             <Minus className="h-3.5 w-3.5" />
           </ZoomButton>
-          <span data-testid="graph-zoom-pct" className="min-w-[42px] text-center text-[11px] tabular-nums text-ink-primary">
+          <span data-testid="graph-zoom-pct" className="min-w-[42px] text-center text-xs tabular-nums text-ink-primary">
             {Math.round(scale * 100)}%
           </span>
           <ZoomButton id="graph-zoom-in" label="Zoom in" onClick={() => stage.current?.zoomBy(1.33)}>
@@ -697,7 +698,7 @@ export function GraphView({ auth, snapshot, topics, lens, onChangeLens, focusNod
 
 function PillButton({ id, on, onClick, children }: { id: string; on: string | null; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" data-testid={id} aria-pressed={on !== null} onClick={onClick} className={`min-h-6 shrink-0 rounded-full px-2 text-[11px] font-medium transition-colors ${on ?? "text-ink-secondary hover:text-ink-strong"}`}>
+    <button type="button" data-testid={id} aria-pressed={on !== null} onClick={onClick} className={`min-h-6 shrink-0 rounded px-2 text-xs font-medium transition-colors ${on ?? "text-ink-secondary hover:text-ink-strong"}`}>
       {children}
     </button>
   );
